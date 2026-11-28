@@ -53,14 +53,11 @@ class TaskServiceTest {
 
         when(taskRepository.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(task));
 
-        when(taskRepository.save(task)).thenReturn(task);
-
         assertFalse(task.isCompleted());
 
         TaskResponse result = service.completeTask(10L);
 
         assertTrue(result.completed());
-        verify(taskRepository).save(task);
     }
 
     @Test
@@ -164,7 +161,6 @@ class TaskServiceTest {
         OneTimeTask existing =
                 new OneTimeTask("Old Name", "Old Desc", originalOwner, LocalDate.of(2026, 11, 8));
         when(taskRepository.findById(10L)).thenReturn(Optional.of(existing));
-        when(taskRepository.save(any(BaseTask.class))).thenAnswer(inv -> inv.getArgument(0));
 
         LocalDate newDate = LocalDate.of(2026, 11, 20);
         TaskRequest request =
@@ -177,7 +173,6 @@ class TaskServiceTest {
         assertEquals("New Desc", updated.description());
         assertEquals(newDate, updated.taskDate());
         assertEquals("new-owner", updated.assigneeUsername());
-        verify(taskRepository).save(existing);
     }
 
     @Test
@@ -205,7 +200,6 @@ class TaskServiceTest {
         RecurringTask existing =
                 new RecurringTask("Old Cleaning", "Kitchen", originalOwner, DayOfWeek.SUNDAY);
         when(taskRepository.findById(11L)).thenReturn(Optional.of(existing));
-        when(taskRepository.save(any(BaseTask.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TaskRequest request =
                 new TaskRequest(
@@ -223,7 +217,6 @@ class TaskServiceTest {
         assertEquals("Living Room", updated.description());
         assertEquals(DayOfWeek.FRIDAY, updated.day());
         assertEquals("new-owner", updated.assigneeUsername());
-        verify(taskRepository).save(existing);
     }
 
     @Test

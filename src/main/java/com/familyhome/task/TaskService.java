@@ -35,10 +35,12 @@ public class TaskService {
         this.authService = authService;
     }
 
+    @Transactional(readOnly = true)
     public Page<TaskResponse> getTasks(Pageable pageable) {
         return taskRepository.findAll(pageable).map(TaskResponse::from);
     }
 
+    @Transactional(readOnly = true)
     public TaskResponse getTaskById(long id) {
         return taskRepository
                 .findById(id)
@@ -86,7 +88,7 @@ public class TaskService {
                         : request.days().getFirst();
         task.updateDetails(request.name(), request.description(), request.taskDate(), day);
         task.assignOwner(user);
-        return TaskResponse.from(taskRepository.save(task));
+        return TaskResponse.from(task);
     }
 
     @Transactional
@@ -109,7 +111,7 @@ public class TaskService {
 
         task.markAsCompleted(user.getUsername(), Instant.now(clock));
 
-        return TaskResponse.from(taskRepository.save(task));
+        return TaskResponse.from(task);
     }
 
     private AppUser findAssignee(Long id) {
