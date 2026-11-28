@@ -19,10 +19,12 @@ public class ShoppingItemService {
         this.clock = clock;
     }
 
+    @Transactional(readOnly = true)
     public Page<ShoppingItemResponse> getItems(Pageable pageable) {
         return repository.findAllByOrderByUpdatedAtDesc(pageable).map(ShoppingItemResponse::from);
     }
 
+    @Transactional(readOnly = true)
     public ShoppingItemResponse getItem(long id) {
         return repository
                 .findById(id)
@@ -49,7 +51,7 @@ public class ShoppingItemService {
 
         item.updateDetails(request.productName().trim(), request.quantity(), Instant.now(clock));
 
-        return ShoppingItemResponse.from(repository.save(item));
+        return ShoppingItemResponse.from(item);
     }
 
     @Transactional

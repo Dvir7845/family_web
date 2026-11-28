@@ -51,14 +51,10 @@ class ShoppingItemServiceTest {
 
         when(repository.findById(1L)).thenReturn(Optional.of(item));
 
-        when(repository.save(item)).thenReturn(item);
-
         ShoppingItemResponse result = service.updateItem(1L, new ShoppingItemRequest("Milk", 3));
 
         assertEquals(3, result.quantity());
         assertEquals(now, result.updatedAt());
-
-        verify(repository).save(item);
     }
 
     @Test

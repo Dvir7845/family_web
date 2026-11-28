@@ -52,7 +52,7 @@ public class EventService {
         Set<AppUser> invitedUsers = resolveInvitedUsers(request.invitedUserIds());
         event.updateDetails(request.description(), request.eventDate(), invitedUsers);
 
-        return EventResponse.from(eventRepository.save(event));
+        return EventResponse.from(event);
     }
 
     @Transactional
@@ -81,7 +81,6 @@ public class EventService {
                         .orElseThrow(
                                 () -> new BusinessRuleException("Invited user does not exist"));
         event.addInvitedUser(user);
-        eventRepository.save(event);
     }
 
     private Set<AppUser> resolveInvitedUsers(List<Long> invitedUserIds) {
