@@ -4,6 +4,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -31,4 +34,8 @@ public interface TaskRepository extends JpaRepository<BaseTask, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE BaseTask t SET t.owner = null WHERE t.owner.id = :ownerId")
     int clearOwnerByUserId(@Param("ownerId") Long ownerId);
+
+    @Override
+    @EntityGraph(attributePaths = "owner")
+    Page<BaseTask> findAll(Pageable pageable);
 }

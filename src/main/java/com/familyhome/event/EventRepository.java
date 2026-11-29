@@ -13,4 +13,21 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = "DELETE FROM event_invitees WHERE user_id = :userId", nativeQuery = true)
     void deleteInviteeByUserId(@Param("userId") Long userId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(
+            value =
+                    """
+                    DELETE FROM event_invitees
+                    WHERE event_id IN (
+                        SELECT id FROM events
+                        WHERE event_date < :cutoff
+                    )
+                    """,
+            nativeQuery = true)
+    int deleteInviteesByEventDateBefore(@Param("cutoff") LocalDate cutoff);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("DELETE FROM Event e WHERE e.eventDate < :cutoff")
+    int deleteEventsByEventDateBefore(@Param("cutoff") LocalDate cutoff);
 }

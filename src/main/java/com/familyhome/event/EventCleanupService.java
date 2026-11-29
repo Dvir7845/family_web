@@ -20,9 +20,8 @@ public class EventCleanupService {
     @Transactional
     @Scheduled(cron = "0 0 0 * * *", zone = "${app.time-zone:Asia/Jerusalem}")
     public void cleanupOldEvents() {
-        LocalDate today = LocalDate.now(clock);
-
-        LocalDate cutoff = today.minusDays(30);
-        repository.deleteByEventDateBefore(cutoff);
+        LocalDate cutoff = LocalDate.now(clock).minusDays(30);
+        repository.deleteInviteesByEventDateBefore(cutoff);
+        repository.deleteEventsByEventDateBefore(cutoff);
     }
 }
