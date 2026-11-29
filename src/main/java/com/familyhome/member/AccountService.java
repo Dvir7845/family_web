@@ -83,16 +83,18 @@ public class AccountService {
         AppUser user =
                 users.findById(id)
                         .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        if (user.getUsername().equals(currentUsername))
+        String username = user.getUsername();
+        if (username.equals(currentUsername))
             throw new BusinessRuleException("Cannot delete your own account");
-        if (demoEnabled && demoUsername.equals(user.getUsername())) {
+        if (demoEnabled && demoUsername.equals(username)) {
             throw new ForbiddenOperationException("Cannot delete the demo account");
         }
-        tasks.findAllByOwnerId(id).forEach(task -> task.assignOwner(null));
+
+        tasks.clearOwnerByUserId(id);
         events.deleteInviteeByUserId(id);
-        bookings.deleteByUserId(id);
-        users.delete(user);
-        expireAfterCommit(user.getUsername());
+        bookings.deleteAllByUserId(id);
+        users.deleteUserById(id);
+        expireAfterCommit(username);
     }
 
     @Transactional

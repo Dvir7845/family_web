@@ -27,4 +27,8 @@ public interface TaskRepository extends JpaRepository<BaseTask, Long> {
     @Query(
             "UPDATE RecurringTask t SET t.completed = false, t.completedAt = null, t.completedByUsername = null")
     int resetAllRecurringTasks();
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE BaseTask t SET t.owner = null WHERE t.owner.id = :ownerId")
+    int clearOwnerByUserId(@Param("ownerId") Long ownerId);
 }

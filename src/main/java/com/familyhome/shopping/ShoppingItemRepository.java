@@ -12,7 +12,7 @@ public interface ShoppingItemRepository extends JpaRepository<ShoppingItem, Long
 
     Page<ShoppingItem> findAllByOrderByUpdatedAtDesc(Pageable pageable);
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(
             """
             delete from ShoppingItem item
