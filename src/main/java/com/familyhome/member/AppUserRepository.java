@@ -15,4 +15,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM AppUser u WHERE u.id = :id")
     int deleteUserById(@Param("id") Long id);
+
+    boolean existsByUsername(String username);
 }

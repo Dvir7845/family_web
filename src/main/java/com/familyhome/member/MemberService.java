@@ -6,7 +6,6 @@ import com.familyhome.exception.ResourceNotFoundException;
 import com.familyhome.exception.UnauthorizedOperationException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,18 +28,16 @@ public class MemberService {
         if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new BusinessRuleException("Password exceeds the supported byte length");
         }
-
+        if (userRepository.existsByUsername(request.username())) {
+            throw new ConflictException("Could not create member: conflicting account data");
+        }
         AppUser user = new AppUser(request.username(), passwordEncoder.encode(request.password()));
 
         user.changeRole(Role.MEMBER);
         user.changeDriver(Boolean.TRUE.equals(request.driver()));
         user.changeTaskManager(Boolean.TRUE.equals(request.taskManager()));
 
-        try {
-            user = userRepository.saveAndFlush(user);
-        } catch (DataIntegrityViolationException exception) {
-            throw new ConflictException("Could not create member: conflicting account data");
-        }
+        user = userRepository.saveAndFlush(user);
 
         return new AssigneeOption(
                 user.getId(), user.getUsername(), user.isDriver(), user.isTaskManager());

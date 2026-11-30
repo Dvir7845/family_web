@@ -11,6 +11,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import org.hibernate.annotations.BatchSize;
@@ -59,7 +60,7 @@ public class Event {
     }
 
     public Set<AppUser> getInvitedUsers() {
-        return invitedUsers;
+        return Collections.unmodifiableSet(invitedUsers);
     }
 
     public void addInvitedUser(AppUser user) {
@@ -73,6 +74,9 @@ public class Event {
     public void updateDetails(String description, LocalDate eventDate, Set<AppUser> invitedUsers) {
         this.description = description;
         this.eventDate = eventDate;
-        this.invitedUsers = invitedUsers;
+        this.invitedUsers.clear();
+        if (invitedUsers != null) {
+            this.invitedUsers.addAll(invitedUsers);
+        }
     }
 }

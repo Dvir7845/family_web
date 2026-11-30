@@ -1,7 +1,6 @@
 package com.familyhome.vehicle;
 
 import com.familyhome.exception.BusinessRuleException;
-import com.familyhome.exception.ConflictException;
 import com.familyhome.exception.ForbiddenOperationException;
 import com.familyhome.exception.ResourceNotFoundException;
 import com.familyhome.member.AppUser;
@@ -11,7 +10,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,12 +72,8 @@ public class VehicleService {
         Vehicle vehicle =
                 vehicles.findById(vehicleId)
                         .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
-        try {
-            return BookingResponse.from(
-                    bookings.saveAndFlush(new VehicleBooking(vehicle, user, date, slot)));
-        } catch (DataIntegrityViolationException ex) {
-            throw new ConflictException("Vehicle slot already booked");
-        }
+        return BookingResponse.from(
+                bookings.saveAndFlush(new VehicleBooking(vehicle, user, date, slot)));
     }
 
     @PreAuthorize("@auth.isDriver(authentication)")
