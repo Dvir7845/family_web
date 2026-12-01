@@ -56,7 +56,8 @@ public class ShoppingItemService {
 
     @Transactional
     public void deleteItem(long id) {
-        ShoppingItemResponse item = getItem(id);
-        repository.deleteById(item.id());
+        if (repository.deleteItemById(id) == 0) {
+            throw new ResourceNotFoundException("Shopping item not found");
+        }
     }
 }

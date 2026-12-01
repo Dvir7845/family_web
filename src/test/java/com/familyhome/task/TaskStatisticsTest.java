@@ -21,18 +21,19 @@ class TaskStatisticsTest {
         when(b.getId()).thenReturn(2L);
         when(b.getUsername()).thenReturn("bob");
         when(users.findAll()).thenReturn(List.of(a, b));
-        OneTimeTask task = new OneTimeTask("Task", "", null, LocalDate.of(2026, 11, 8));
-        task.markAsCompleted("alice", Instant.parse("2026-11-08T10:00:00Z"));
+        TaskRepository.CompletedTaskCount aliceCount =
+                mock(TaskRepository.CompletedTaskCount.class);
+        when(aliceCount.getUsername()).thenReturn("alice");
+        when(aliceCount.getCount()).thenReturn(1L);
         Instant start = Instant.parse("2026-11-07T22:00:00Z"),
                 end = Instant.parse("2026-11-14T22:00:00Z");
-        when(tasks.findByCompletedAtGreaterThanEqualAndCompletedAtLessThan(start, end))
-                .thenReturn(List.of(task));
+        when(tasks.countCompletedByUsernameBetween(start, end)).thenReturn(List.of(aliceCount));
         var result = new TaskStatisticsService(tasks, users, clock).weekly();
         assertEquals(LocalDate.of(2026, 11, 8), result.weekStart());
         assertEquals(LocalDate.of(2026, 11, 14), result.weekEnd());
         assertEquals(1, result.members().get(0).completedCount());
         assertEquals(0, result.members().get(1).completedCount());
-        verify(tasks).findByCompletedAtGreaterThanEqualAndCompletedAtLessThan(start, end);
+        verify(tasks).countCompletedByUsernameBetween(start, end);
     }
 
     @Test

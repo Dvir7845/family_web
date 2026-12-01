@@ -36,16 +36,12 @@ public class TaskStatisticsService {
         LocalDate start =
                 LocalDate.now(clock).with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
         Map<String, Long> counts = new HashMap<>();
-        tasks
-                .findByCompletedAtGreaterThanEqualAndCompletedAtLessThan(
+        for (TaskRepository.CompletedTaskCount row :
+                tasks.countCompletedByUsernameBetween(
                         start.atStartOfDay(zone).toInstant(),
-                        start.plusWeeks(1).atStartOfDay(zone).toInstant())
-                .stream()
-                .filter(BaseTask::isCompleted)
-                .forEach(task -> {
-                    if (task.getCompletedByUsername() != null)
-                        counts.merge(task.getCompletedByUsername(), 1L, Long::sum);
-                });
+                        start.plusWeeks(1).atStartOfDay(zone).toInstant())) {
+            counts.put(row.getUsername(), row.getCount());
+        }
         List<MemberCount> members =
                 users.findAll().stream()
                         .map(user ->

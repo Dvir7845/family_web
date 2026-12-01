@@ -19,4 +19,8 @@ public interface ShoppingItemRepository extends JpaRepository<ShoppingItem, Long
             where item.updatedAt <= :cutoff
             """)
     int deleteExpiredItems(@Param("cutoff") Instant cutoff);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("DELETE FROM ShoppingItem item WHERE item.id = :id")
+    int deleteItemById(@Param("id") Long id);
 }

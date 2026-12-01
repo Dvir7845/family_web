@@ -33,7 +33,26 @@ public interface TaskRepository extends JpaRepository<BaseTask, Long> {
     @Query("UPDATE BaseTask t SET t.owner = null WHERE t.owner.id = :ownerId")
     int clearOwnerByUserId(@Param("ownerId") Long ownerId);
 
+    @Query(
+            """
+            SELECT t.completedByUsername AS username , COUNT(t) AS count
+                  FROM BaseTask t
+                  WHERE t.completed = true
+                  AND t.completedByUsername IS NOT NULL
+                  AND t.completedAt >= :start
+                  AND t.completedAt < :end
+                  GROUP BY t.completedByUsername
+            """)
+    List<CompletedTaskCount> countCompletedByUsernameBetween(
+            @Param("start") Instant start, @Param("end") Instant end);
+
     @Override
     @EntityGraph(attributePaths = "owner")
     Page<BaseTask> findAll(Pageable pageable);
+
+    interface CompletedTaskCount {
+        String getUsername();
+
+        long getCount();
+    }
 }
