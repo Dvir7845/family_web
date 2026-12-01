@@ -8,8 +8,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
 
-    long deleteByEventDateBefore(LocalDate cutoff);
-
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = "DELETE FROM event_invitees WHERE user_id = :userId", nativeQuery = true)
     void deleteInviteeByUserId(@Param("userId") Long userId);

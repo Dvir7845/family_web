@@ -17,8 +17,6 @@ public interface TaskRepository extends JpaRepository<BaseTask, Long> {
     List<BaseTask> findByCompletedAtGreaterThanEqualAndCompletedAtLessThan(
             Instant start, Instant end);
 
-    List<BaseTask> findAllByOwnerId(Long ownerId);
-
     Optional<BaseTask> findByIdAndOwnerId(Long id, Long ownerId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

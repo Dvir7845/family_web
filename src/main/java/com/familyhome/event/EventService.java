@@ -84,15 +84,13 @@ public class EventService {
     }
 
     private Set<AppUser> resolveInvitedUsers(List<Long> invitedUserIds) {
-        Set<AppUser> invitedUsers = new LinkedHashSet<>();
-        for (Long userId : invitedUserIds) {
-            AppUser user =
-                    userRepository
-                            .findById(userId)
-                            .orElseThrow(() ->
-                                    new BusinessRuleException(
-                                            "Invited user with ID " + userId + " does not exist"));
-            invitedUsers.add(user);
+        Set<Long> uniqueUserIds = new LinkedHashSet<>(invitedUserIds);
+        Set<AppUser> invitedUsers = new LinkedHashSet<>(userRepository.findAllById(uniqueUserIds));
+        for (Long userId : uniqueUserIds) {
+            if (!invitedUsers.stream().anyMatch(user -> user.getId().equals(userId))) {
+                throw new BusinessRuleException(
+                        "Invited user with ID " + userId + " does not exist");
+            }
         }
         return invitedUsers;
     }

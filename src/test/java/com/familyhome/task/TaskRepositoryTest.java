@@ -7,7 +7,6 @@ import com.familyhome.member.AppUserRepository;
 import jakarta.persistence.EntityManager;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -56,19 +55,6 @@ class TaskRepositoryTest {
                                 RecurringTask.class,
                                 taskRepository.findById(secondTask.getId()).orElseThrow())
                         .getDay());
-
-        // each list includes only the task of the appropriate owner
-        assertEquals(
-                List.of(firstTask.getId()),
-                taskRepository.findAllByOwnerId(firstUser.getId()).stream()
-                        .map(BaseTask::getId)
-                        .toList());
-
-        assertEquals(
-                List.of(secondTask.getId()),
-                taskRepository.findAllByOwnerId(secondUser.getId()).stream()
-                        .map(BaseTask::getId)
-                        .toList());
 
         // the task exists for its owner
         assertTrue(

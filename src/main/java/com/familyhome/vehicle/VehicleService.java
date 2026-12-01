@@ -49,7 +49,7 @@ public class VehicleService {
         Vehicle vehicle =
                 vehicles.findById(id)
                         .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
-        bookings.deleteByVehicleId(id);
+        bookings.deleteAllByVehicleId(id);
         bookings.flush();
         vehicles.delete(vehicle);
     }
