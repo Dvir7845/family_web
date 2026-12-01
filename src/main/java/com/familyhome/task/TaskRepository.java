@@ -14,9 +14,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface TaskRepository extends JpaRepository<BaseTask, Long> {
 
-    List<BaseTask> findByCompletedAtGreaterThanEqualAndCompletedAtLessThan(
-            Instant start, Instant end);
-
     Optional<BaseTask> findByIdAndOwnerId(Long id, Long ownerId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
@@ -55,4 +52,8 @@ public interface TaskRepository extends JpaRepository<BaseTask, Long> {
 
         long getCount();
     }
+
+    @Override
+    @EntityGraph(attributePaths = "owner")
+    Optional<BaseTask> findById(Long id);
 }

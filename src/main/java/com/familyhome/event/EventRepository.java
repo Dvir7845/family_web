@@ -1,6 +1,8 @@
 package com.familyhome.event;
 
 import java.time.LocalDate;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -28,4 +30,8 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("DELETE FROM Event e WHERE e.eventDate < :cutoff")
     int deleteEventsByEventDateBefore(@Param("cutoff") LocalDate cutoff);
+
+    @Override
+    @EntityGraph(attributePaths = "invitedUsers")
+    Optional<Event> findById(Long id);
 }
