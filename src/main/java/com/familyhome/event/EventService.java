@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 public class EventService {
     private final EventRepository eventRepository;
     private final AppUserRepository userRepository;
@@ -22,12 +23,10 @@ public class EventService {
         this.userRepository = userRepository;
     }
 
-    @Transactional(readOnly = true)
     public Page<EventResponse> getEvents(Pageable pageable) {
         return eventRepository.findAll(pageable).map(EventResponse::from);
     }
 
-    @Transactional(readOnly = true)
     public EventResponse getEventById(long id) {
         return eventRepository
                 .findById(id)

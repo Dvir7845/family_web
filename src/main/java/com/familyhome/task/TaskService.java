@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 public class TaskService {
 
     private final TaskRepository taskRepository;
@@ -35,12 +36,10 @@ public class TaskService {
         this.authService = authService;
     }
 
-    @Transactional(readOnly = true)
     public Page<TaskResponse> getTasks(Pageable pageable) {
         return taskRepository.findAll(pageable).map(TaskResponse::from);
     }
 
-    @Transactional(readOnly = true)
     public TaskResponse getTaskById(long id) {
         return taskRepository
                 .findById(id)
@@ -120,7 +119,6 @@ public class TaskService {
                 .orElseThrow(() -> new BusinessRuleException("Selected assignee does not exist"));
     }
 
-    @Transactional(readOnly = true)
     @PreAuthorize("@auth.canManageTasks(authentication)")
     public List<AssigneeOption> getAssignees() {
         return userRepository.findAll().stream()

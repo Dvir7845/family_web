@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 public class ShoppingItemService {
 
     private final ShoppingItemRepository repository;
@@ -19,12 +20,10 @@ public class ShoppingItemService {
         this.clock = clock;
     }
 
-    @Transactional(readOnly = true)
     public Page<ShoppingItemResponse> getItems(Pageable pageable) {
         return repository.findAllByOrderByUpdatedAtDesc(pageable).map(ShoppingItemResponse::from);
     }
 
-    @Transactional(readOnly = true)
     public ShoppingItemResponse getItem(long id) {
         return repository
                 .findById(id)

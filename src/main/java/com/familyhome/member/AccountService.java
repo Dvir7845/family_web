@@ -20,6 +20,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
+@Transactional(readOnly = true)
 public class AccountService {
     private final AppUserRepository users;
     private final TaskRepository tasks;

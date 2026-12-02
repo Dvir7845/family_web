@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 public class MemberService {
 
     private final AppUserRepository userRepository;
@@ -53,7 +54,6 @@ public class MemberService {
         user.changeTaskManager(taskManager);
     }
 
-    @Transactional(readOnly = true)
     public CurrentMemberResponse getCurrentMember(String username) {
         AppUser user =
                 userRepository
@@ -78,7 +78,6 @@ public class MemberService {
         user.changeDriver(driver);
     }
 
-    @Transactional(readOnly = true)
     public List<AssigneeOption> getMembers() {
         return userRepository.findAll().stream()
                 .map(user ->

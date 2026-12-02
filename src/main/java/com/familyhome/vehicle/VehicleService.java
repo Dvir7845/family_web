@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class VehicleService {
     private final VehicleRepository vehicles;
     private final VehicleBookingRepository bookings;
@@ -33,17 +33,18 @@ public class VehicleService {
         this.authService = authService;
     }
 
-    @Transactional(readOnly = true)
     @PreAuthorize("@auth.isDriver(authentication)")
     public List<VehicleResponse> list() {
         return vehicles.findAll().stream().map(VehicleResponse::from).toList();
     }
 
+    @Transactional
     @PreAuthorize("hasRole('ADMIN') && @auth.isDriver(authentication)")
     public VehicleResponse create(String name) {
         return VehicleResponse.from(vehicles.save(new Vehicle(name.trim())));
     }
 
+    @Transactional
     @PreAuthorize("hasRole('ADMIN') && @auth.isDriver(authentication)")
     public void delete(Long id) {
         Vehicle vehicle =
@@ -54,7 +55,6 @@ public class VehicleService {
         vehicles.delete(vehicle);
     }
 
-    @Transactional(readOnly = true)
     @PreAuthorize("@auth.isDriver(authentication)")
     public List<BookingResponse> month(YearMonth month) {
         return bookings
@@ -76,6 +76,7 @@ public class VehicleService {
                 bookings.saveAndFlush(new VehicleBooking(vehicle, user, date, slot)));
     }
 
+    @Transactional
     @PreAuthorize("@auth.isDriver(authentication)")
     public void cancel(Long id) {
         AppUser user = authService.requireCurrentUser();

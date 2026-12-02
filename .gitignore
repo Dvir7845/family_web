@@ -43,4 +43,4 @@ build/
 *.dump
 *.backup
 IMPROVEMENT_PLAN.md
-JPA_INTERVIEW_STUDY_GUIDE.md
+*_STUDY_GUIDE.md
