@@ -30,7 +30,7 @@ public class Event {
     @Column(name = "event_date", nullable = false)
     private LocalDate eventDate;
 
-    @BatchSize(size = 50)
+    @BatchSize(size = 50) // prevents N+1 queries when loading invited users
     @ManyToMany
     @JoinTable(
             name = "event_invitees",
