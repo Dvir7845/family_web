@@ -244,25 +244,6 @@ class VehicleApiTest {
     }
 
     @Test
-    void driverStatusIsManagedOnlyByAdmin() throws Exception {
-        Long id = users.findByUsername("passenger").orElseThrow().getId();
-        mvc.perform(
-                        patch("/members/" + id + "/driver")
-                                .with(csrf())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"driver\":true}"))
-                .andExpect(status().isForbidden());
-        mvc.perform(
-                        patch("/members/" + id + "/driver")
-                                .with(user("driver").roles("ADMIN"))
-                                .with(csrf())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"driver\":true}"))
-                .andExpect(status().isNoContent());
-        mvc.perform(get("/me").with(user("passenger"))).andExpect(jsonPath("$.driver").value(true));
-    }
-
-    @Test
     void bookMethodUsesReadWriteTransaction() throws NoSuchMethodException {
         Method bookMethod =
                 VehicleService.class.getMethod(

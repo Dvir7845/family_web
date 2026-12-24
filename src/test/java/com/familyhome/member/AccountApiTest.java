@@ -50,6 +50,8 @@ class AccountApiTest {
         events.deleteAll();
         vehicles.deleteAll();
         users.findByUsername("account_member").ifPresent(users::delete);
+        users.findByUsername("test_member").ifPresent(users::delete);
+        users.findByUsername("another_member").ifPresent(users::delete);
     }
 
     MockHttpSession login() throws Exception {
@@ -238,6 +240,72 @@ class AccountApiTest {
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"driver\":true}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void unauthenticatedRequestIsRejected() throws Exception {
+        mvc.perform(get("/me").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void authenticatedUserGetsOwnProfile() throws Exception {
+        mvc.perform(
+                        get("/me")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.username").value("admin"))
+                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    }
+
+    @Test
+    void adminCreatesMemberWhoCanLoginButCannotCreateAccounts() throws Exception {
+        // the admin creates a new member account
+        mvc.perform(
+                        post("/members")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "username": "test_member",
+                                          "password": "MemberPass123!"
+                                        }
+                                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.username").value("test_member"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+
+        // the new member can log in and get their own profile
+        mvc.perform(
+                        get("/me")
+                                .with(httpBasic("test_member", "MemberPass123!"))
+                                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("test_member"))
+                .andExpect(jsonPath("$.role").value("MEMBER"));
+
+        // the new member is not allowed to create additional accounts
+        mvc.perform(
+                        post("/members")
+                                .with(httpBasic("test_member", "MemberPass123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "username": "another_member",
+                                          "password": "AnotherPass123!"
+                                        }
+                                        """))
                 .andExpect(status().isForbidden());
     }
 }
