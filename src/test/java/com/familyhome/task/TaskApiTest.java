@@ -2,9 +2,11 @@ package com.familyhome.task;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -82,6 +84,96 @@ class TaskApiTest {
                                 .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.completed").value(true));
+    }
+
+    @Test
+    void memberCannotCreateUpdateOrDeleteTasksWhileAdminCan() throws Exception {
+        long assigneeId = createTestMember("viewer_member");
+
+        String createBody =
+                """
+                {
+                  "name": "Initial task",
+                  "type": "ONETIME",
+                  "taskDate": "2099-12-10",
+                  "description": "Original",
+                  "assigneeId": %d
+                }
+                """
+                        .formatted(assigneeId);
+
+        String response =
+                mockMvc.perform(
+                                post("/tasks")
+                                        .with(httpBasic("admin", "TestBootstrap123!"))
+                                        .with(csrf())
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(createBody))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        Number taskId = JsonPath.read(response, "$[0].id");
+
+        String updateBody =
+                """
+                {
+                  "name": "Updated task",
+                  "type": "ONETIME",
+                  "taskDate": "2099-12-15",
+                  "description": "Changed",
+                  "assigneeId": %d
+                }
+                """
+                        .formatted(assigneeId);
+
+        mockMvc.perform(
+                        post("/tasks")
+                                .with(httpBasic("viewer_member", "MemberPass123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(createBody))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(
+                        put("/tasks/" + taskId)
+                                .with(httpBasic("viewer_member", "MemberPass123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(updateBody))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(
+                        delete("/tasks/" + taskId)
+                                .with(httpBasic("viewer_member", "MemberPass123!"))
+                                .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(
+                        put("/tasks/" + taskId)
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(updateBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated task"))
+                .andExpect(jsonPath("$.taskDate").value("2099-12-15"));
+
+        mockMvc.perform(
+                        delete("/tasks/" + taskId)
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/tasks/" + taskId).with(httpBasic("admin", "TestBootstrap123!")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void invalidSortPropertyReturnsBadRequest() throws Exception {
+        mockMvc.perform(
+                        get("/tasks?sort=nonExistentField")
+                                .with(httpBasic("admin", "TestBootstrap123!")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Invalid sort property: nonExistentField"));
     }
 
     private long createTestMember(String username) throws Exception {

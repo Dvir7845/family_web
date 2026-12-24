@@ -2,6 +2,7 @@ package com.familyhome;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.familyhome.member.AppUser;
 import com.familyhome.member.AppUserRepository;
+import com.familyhome.task.TaskMaintenanceService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +39,7 @@ class PostgresIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private AppUserRepository users;
+    @Autowired private TaskMaintenanceService taskMaintenanceService;
 
     @Test
     void runsAllFlywayMigrationsAndHappyPathApiFlowOnPostgres() throws Exception {
@@ -132,5 +135,68 @@ class PostgresIntegrationTest {
                                         """
                                                 .formatted(vehicleId)))
                 .andExpect(status().isCreated());
+
+        // Exercise bulk/native delete & polymorphic maintenance queries on PostgreSQL
+        String memberResponse =
+                mockMvc.perform(
+                                post("/members")
+                                        .with(httpBasic("admin", "TestBootstrap123!"))
+                                        .with(csrf())
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                """
+                                                {
+                                                  "username": "pg_member",
+                                                  "password": "MemberPass123!"
+                                                }
+                                                """))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        long memberId = ((Number) JsonPath.read(memberResponse, "$.id")).longValue();
+
+        mockMvc.perform(
+                        post("/tasks")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "name": "Member task",
+                                          "description": "Unlinked on delete",
+                                          "assigneeId": %d,
+                                          "type": "ONETIME",
+                                          "taskDate": "2099-12-10"
+                                        }
+                                        """
+                                                .formatted(memberId)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(
+                        post("/events")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "description": "Member event",
+                                          "eventDate": "2099-12-11",
+                                          "invitedUserIds": [%d]
+                                        }
+                                        """
+                                                .formatted(memberId)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(
+                        delete("/members/" + memberId)
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        taskMaintenanceService.deleteAllCompletedOneTimeTasks();
+        taskMaintenanceService.resetWeeklyTaskCompletionStatus();
     }
 }

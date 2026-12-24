@@ -1,8 +1,14 @@
 package com.familyhome.shopping;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import com.familyhome.exception.ResourceNotFoundException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -73,5 +79,21 @@ class ShoppingItemServiceTest {
         assertEquals(oldDate, result.getContent().get(0).updatedAt());
 
         verify(repository, never()).save(any(ShoppingItem.class));
+    }
+
+    @Test
+    void deleteItemDeletesExistingItem() {
+        when(repository.deleteItemById(1L)).thenReturn(1);
+
+        service.deleteItem(1L);
+
+        verify(repository).deleteItemById(1L);
+    }
+
+    @Test
+    void deleteItemThrowsNotFoundWhenMissing() {
+        when(repository.deleteItemById(99L)).thenReturn(0);
+
+        assertThrows(ResourceNotFoundException.class, () -> service.deleteItem(99L));
     }
 }

@@ -7,6 +7,9 @@ import com.familyhome.event.Event;
 import com.familyhome.event.EventRepository;
 import com.familyhome.member.AppUser;
 import com.familyhome.member.AppUserRepository;
+import com.familyhome.task.BaseTask;
+import com.familyhome.task.OneTimeTask;
+import com.familyhome.task.TaskRepository;
 import com.familyhome.vehicle.Vehicle;
 import com.familyhome.vehicle.VehicleBooking;
 import com.familyhome.vehicle.VehicleBookingRepository;
@@ -33,6 +36,7 @@ class QueryCountRegressionTest {
     @Autowired private EntityManagerFactory entityManagerFactory;
     @Autowired private AppUserRepository userRepository;
     @Autowired private EventRepository eventRepository;
+    @Autowired private TaskRepository taskRepository;
     @Autowired private VehicleRepository vehicleRepository;
     @Autowired private VehicleBookingRepository bookingRepository;
 
@@ -84,9 +88,31 @@ class QueryCountRegressionTest {
         long distinctDrivers =
                 bookings.stream()
                         .map(b -> b.getUser().getUsername() + ":" + b.getVehicle().getName())
+                        .distinct()
                         .count();
 
         assertEquals(5, distinctDrivers);
+        assertEquals(1, stats.getPrepareStatementCount());
+    }
+
+    @Test
+    void paginatedTasksUseEntityGraphInsteadOfNPlusOne() {
+        LocalDate baseDate = LocalDate.of(2027, 4, 1);
+        for (int i = 0; i < 5; i++) {
+            AppUser owner = userRepository.saveAndFlush(new AppUser("task_u_" + i, "hash"));
+            taskRepository.save(new OneTimeTask("Task " + i, "Desc", owner, baseDate.plusDays(i)));
+        }
+        entityManager.flush();
+        entityManager.clear();
+
+        Statistics stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+
+        Page<BaseTask> page = taskRepository.findAll(PageRequest.of(0, 50));
+        long distinctAssignees =
+                page.getContent().stream().map(BaseTask::getAssigneeUsername).distinct().count();
+
+        assertEquals(5, distinctAssignees);
         assertEquals(1, stats.getPrepareStatementCount());
     }
 }

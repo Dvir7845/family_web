@@ -90,6 +90,51 @@ class ShoppingItemApiTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void invalidInputAndMissingItemAreRejected() throws Exception {
+        mockMvc.perform(
+                        post("/shopping-items")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "productName": " ",
+                                          "quantity": 1
+                                        }
+                                        """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(
+                        post("/shopping-items")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "productName": "Milk",
+                                          "quantity": 0
+                                        }
+                                        """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(
+                        put("/shopping-items/999999")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "productName": "Milk",
+                                          "quantity": 1
+                                        }
+                                        """))
+                .andExpect(status().isNotFound());
+    }
+
     private long createTestMember(String username) throws Exception {
         String response =
                 mockMvc.perform(

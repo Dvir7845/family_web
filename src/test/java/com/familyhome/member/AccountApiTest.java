@@ -1,19 +1,36 @@
 package com.familyhome.member;
 
 import static org.hamcrest.Matchers.hasItem;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.familyhome.event.*;
-import com.familyhome.task.*;
-import com.familyhome.vehicle.*;
+import com.familyhome.event.Event;
+import com.familyhome.event.EventRepository;
+import com.familyhome.task.OneTimeTask;
+import com.familyhome.task.TaskRepository;
+import com.familyhome.vehicle.Vehicle;
+import com.familyhome.vehicle.VehicleBooking;
+import com.familyhome.vehicle.VehicleBookingRepository;
+import com.familyhome.vehicle.VehicleRepository;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -307,5 +324,61 @@ class AccountApiTest {
                                         }
                                         """))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminCanSetAndRevokeTaskManagerForExistingMember() throws Exception {
+        for (boolean taskManager : new boolean[] {true, false}) {
+            mvc.perform(
+                            patch("/members/" + member.getId() + "/task-manager")
+                                    .with(user("admin").roles("ADMIN"))
+                                    .with(csrf())
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content("{\"taskManager\":" + taskManager + "}"))
+                    .andExpect(status().isNoContent());
+            mvc.perform(get("/me").with(user("account_member")))
+                    .andExpect(jsonPath("$.taskManager").value(taskManager));
+        }
+        mvc.perform(
+                        patch("/members/" + member.getId() + "/task-manager")
+                                .with(user("account_member"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"taskManager\":true}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void createMemberRejectsDuplicateAndInvalidUsernames() throws Exception {
+        mvc.perform(
+                        post("/members")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "username": "account_member",
+                                          "password": "ValidPassword123!"
+                                        }
+                                        """))
+                .andExpect(status().isConflict());
+
+        for (String invalidUsername : List.of("ab", "bad user!")) {
+            mvc.perform(
+                            post("/members")
+                                    .with(httpBasic("admin", "TestBootstrap123!"))
+                                    .with(csrf())
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(
+                                            """
+                                            {
+                                              "username": "%s",
+                                              "password": "ValidPassword123!"
+                                            }
+                                            """
+                                                    .formatted(invalidUsername)))
+                    .andExpect(status().isBadRequest());
+        }
     }
 }

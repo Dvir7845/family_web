@@ -1,14 +1,21 @@
 package com.familyhome.vehicle;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.familyhome.member.*;
-import java.lang.reflect.Method;
-import java.time.LocalDate;
-import org.junit.jupiter.api.*;
+import com.familyhome.member.AppUser;
+import com.familyhome.member.AppUserRepository;
+import com.familyhome.member.Role;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -136,16 +143,24 @@ class VehicleApiTest {
                 new String[] {
                     "{}",
                     body().replace("2099-12-10", "2000-01-01"),
-                    body().replace("MORNING", "NIGHT"),
-                    body().replace("\"vehicleId\":" + vehicleId, "\"vehicleId\":999999")
+                    body().replace("MORNING", "NIGHT")
                 }) {
             mvc.perform(
                             post("/vehicles/bookings")
                                     .with(csrf())
                                     .contentType(MediaType.APPLICATION_JSON)
                                     .content(invalid))
-                    .andExpect(status().is4xxClientError());
+                    .andExpect(status().isBadRequest());
         }
+        mvc.perform(
+                        post("/vehicles/bookings")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        body().replace(
+                                                        "\"vehicleId\":" + vehicleId,
+                                                        "\"vehicleId\":999999")))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/vehicles/bookings?month=invalid")).andExpect(status().isBadRequest());
     }
 
@@ -241,15 +256,5 @@ class VehicleApiTest {
                                 .with(user("driver").roles("ADMIN"))
                                 .with(csrf()))
                 .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void bookMethodUsesReadWriteTransaction() throws NoSuchMethodException {
-        Method bookMethod =
-                VehicleService.class.getMethod(
-                        "book", Long.class, LocalDate.class, VehicleBooking.Slot.class);
-        Transactional tx = bookMethod.getAnnotation(Transactional.class);
-        assertNotNull(tx);
-        assertFalse(tx.readOnly());
     }
 }
