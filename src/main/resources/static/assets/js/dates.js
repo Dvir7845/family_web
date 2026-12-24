@@ -42,6 +42,17 @@ const shortUtcDateFormatter = new Intl.DateTimeFormat("he-IL", {
   timeZone: "UTC"
 });
 
+const shortMonthFormatter = new Intl.DateTimeFormat("he-IL", {
+  month: "short",
+  timeZone: "UTC"
+});
+
+const israelHourFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: ISRAEL_TZ,
+  hour: "2-digit",
+  hour12: false
+});
+
 const hebrewDateFormatter = new Intl.DateTimeFormat("he-IL-u-ca-hebrew", {
   day: "numeric",
   month: "long",
@@ -211,8 +222,8 @@ export function shiftYearMonth(yearMonth, deltaMonths) {
   return `${String(nextYear).padStart(4, "0")}-${String(nextMonth).padStart(2, "0")}`;
 }
 
-export function getWeekDays(today = israelToday()) {
-  const anchor = new Date(`${today}T12:00:00Z`);
+export function getWeekDays(weekStartOrToday = israelToday(), today = weekStartOrToday) {
+  const anchor = new Date(`${weekStartOrToday}T12:00:00Z`);
   const offset = anchor.getUTCDay();
   const start = new Date(anchor);
   start.setUTCDate(anchor.getUTCDate() - offset);
@@ -231,4 +242,43 @@ export function getWeekDays(today = israelToday()) {
       isToday: isoDate === today
     };
   });
+}
+
+export function getIsraelGreeting(now = new Date()) {
+  const hour = Number(israelHourFormatter.format(now)) % 24;
+  if (hour >= 5 && hour < 12) return "בוקר טוב";
+  if (hour >= 12 && hour < 17) return "צהריים טובים";
+  if (hour >= 17 && hour < 20) return "אחר הצהריים נעימים";
+  if (hour >= 20) return "ערב טוב";
+  return "לילה שקט";
+}
+
+export function formatShortMonthParts(isoDate) {
+  if (!isoDate || typeof isoDate !== "string") return { day: "—", month: "" };
+  const [year, month, day] = isoDate.split("-").map(Number);
+  if (!year || !month || !day) return { day: "—", month: "" };
+  const utcDate = new Date(Date.UTC(year, month - 1, day, 12));
+  return {
+    day: String(day),
+    month: shortMonthFormatter.format(utcDate)
+  };
+}
+
+export function formatEventCountdown(isoDate, today = israelToday()) {
+  if (!isoDate || typeof isoDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    return null;
+  }
+  const eventMs = Date.parse(`${isoDate}T00:00:00Z`);
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  if (Number.isNaN(eventMs) || Number.isNaN(todayMs)) return null;
+  const diffDays = Math.round((eventMs - todayMs) / (24 * 60 * 60 * 1000));
+  if (diffDays === 0) return { label: "היום", kind: "today" };
+  if (diffDays === 1) return { label: "מחר", kind: "soon" };
+  if (diffDays > 1) {
+    return {
+      label: `בעוד ${diffDays} ימים`,
+      kind: diffDays <= 7 ? "soon" : "upcoming"
+    };
+  }
+  return { label: "עבר", kind: "past" };
 }

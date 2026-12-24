@@ -5,12 +5,10 @@ import {
   actionButton,
   confirmAction,
   createIcon,
-  createTableRow,
   handleForm,
   notify,
   resetForm,
   runButtonAction,
-  setTableHeaders,
   textElement
 } from "../dom.js";
 import { state } from "../state.js";
@@ -36,25 +34,43 @@ export function renderShopping({ onReload, onShowEmpty }) {
   const query = $("#searchInput").value;
   const items = filterShoppingItems(state.shopping, query);
 
-  setTableHeaders([
-    "המוצר",
-    "כמות",
-    "עדכון אחרון",
-    { srOnly: "פעולות" }
-  ]);
-
-  const body = $("#tableBody");
-  body.replaceChildren();
+  const grid = $("#shoppingGrid");
+  grid.replaceChildren();
 
   items.forEach(item => {
-    const row = createTableRow([
-      { className: "item-main" },
-      { label: "כמות" },
-      { className: "date-cell", label: "עדכון אחרון" },
-      { actions: true }
-    ]);
+    const stale = isStaleShoppingItem(item);
+    const card = textElement(
+      "article",
+      `shopping-card${stale ? " is-stale" : ""}`,
+      ""
+    );
 
-    row.children[0].append(textElement("span", "item-title", item.productName));
+    const header = textElement("div", "shopping-card-header", "");
+    header.append(textElement("h3", "shopping-card-title", item.productName));
+
+    const actions = textElement("div", "row-actions", "");
+    actions.append(
+      actionButton("edit", `עדכון המוצר ${item.productName}`, () =>
+        openShopping(item)
+      ),
+      actionButton(
+        "trash",
+        `מחיקת המוצר ${item.productName}`,
+        () =>
+          confirmAction(
+            "להסיר מרשימת הקניות?",
+            `המוצר ״${item.productName}״ יוסר מהרשימה המשותפת.`,
+            async () => {
+              await api(`/shopping-items/${item.id}`, "DELETE");
+              notify("המוצר הוסר מרשימת הקניות.");
+            }
+          ),
+        true
+      )
+    );
+    header.append(actions);
+
+    const body = textElement("div", "shopping-card-body", "");
 
     const stepper = textElement("div", "quantity-stepper", "");
     const decBtn = document.createElement("button");
@@ -92,40 +108,20 @@ export function renderShopping({ onReload, onShowEmpty }) {
     incBtn.addEventListener("click", () => updateQty(1));
 
     stepper.append(decBtn, qtyBadge, incBtn);
-    row.children[1].append(stepper);
 
+    const meta = textElement("div", "shopping-card-meta", "");
     const time = textElement("time", "", formatIsraelDateTime(item.updatedAt));
     if (item.updatedAt) time.dateTime = item.updatedAt;
-    row.children[2].append(time);
-
-    if (isStaleShoppingItem(item)) {
-      row.children[2].append(
-        textElement("small", "", "לא עודכן שבוע · ממתין לניקוי")
+    meta.append(time);
+    if (stale) {
+      meta.append(
+        textElement("span", "stale-badge", "לא עודכן שבוע · ממתין לניקוי")
       );
     }
 
-    const actions = row.querySelector(".row-actions");
-    actions.append(
-      actionButton("edit", `עדכון המוצר ${item.productName}`, () =>
-        openShopping(item)
-      ),
-      actionButton(
-        "trash",
-        `מחיקת המוצר ${item.productName}`,
-        () =>
-          confirmAction(
-            "להסיר מרשימת הקניות?",
-            `המוצר ״${item.productName}״ יוסר מהרשימה המשותפת.`,
-            async () => {
-              await api(`/shopping-items/${item.id}`, "DELETE");
-              notify("המוצר הוסר מרשימת הקניות.");
-            }
-          ),
-        true
-      )
-    );
-
-    body.append(row);
+    body.append(stepper, meta);
+    card.append(header, body);
+    grid.append(card);
   });
 
   $("#boardCount").textContent =
@@ -145,6 +141,46 @@ export function openShopping(item) {
 }
 
 export function initShopping({ onReload }) {
+  const quickForm = $("#quickShoppingForm");
+  if (quickForm) {
+    quickForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (quickForm.dataset.busy === "true") return;
+      const nameInput = $("#quickProductName");
+      const qtyInput = $("#quickProductQuantity");
+      nameInput.value = nameInput.value.trim();
+      if (!quickForm.reportValidity()) return;
+
+      const productName = nameInput.value;
+      const quantity = Number(qtyInput.value);
+      if (!productName) {
+        notify("צריך למלא שם מוצר.", true);
+        return;
+      }
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+        notify("הכמות חייבת להיות מספר שלם גדול מאפס.", true);
+        return;
+      }
+
+      quickForm.dataset.busy = "true";
+      const submitBtn = $("#quickShoppingSubmit");
+      submitBtn.disabled = true;
+      try {
+        await api("/shopping-items", "POST", { productName, quantity });
+        nameInput.value = "";
+        qtyInput.value = "1";
+        notify("המוצר נוסף לרשימת הקניות.");
+        await onReload();
+        nameInput.focus();
+      } catch (error) {
+        notify(error.message, true);
+      } finally {
+        quickForm.dataset.busy = "false";
+        submitBtn.disabled = false;
+      }
+    });
+  }
+
   handleForm($("#shoppingForm"), async form => {
     const id = form.elements.namedItem("id").value;
     const body = {

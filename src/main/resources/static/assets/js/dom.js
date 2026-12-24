@@ -3,6 +3,25 @@ import { state } from "./state.js";
 const SVG_NS = "http://www.w3.org/2000/svg";
 let toastTimer;
 
+export const MEMBER_PALETTES = [
+  { bg: "#fbe6de", ink: "#8f3b21", border: "#ecc0b0", barFrom: "#b85535", barTo: "#df8a68" },
+  { bg: "#dff0ee", ink: "#1b5e59", border: "#b2d8d3", barFrom: "#246e68", barTo: "#5ca8a0" },
+  { bg: "#efe5f5", ink: "#5f397a", border: "#d6bfe6", barFrom: "#6d458a", barTo: "#9f78ba" },
+  { bg: "#f9efd7", ink: "#7c5613", border: "#ebd09c", barFrom: "#a8741b", barTo: "#d9ac4c" },
+  { bg: "#e4f0e0", ink: "#2e5e32", border: "#bdd7b5", barFrom: "#386f3d", barTo: "#73ab76" },
+  { bg: "#e1ebf7", ink: "#274f7d", border: "#b8cfe9", barFrom: "#2f6096", barTo: "#6898cc" },
+  { bg: "#f8e3eb", ink: "#7e2f4f", border: "#e7b9ca", barFrom: "#993d62", barTo: "#cb7497" }
+];
+
+export function memberTheme(username) {
+  const text = String(username || "");
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  }
+  return MEMBER_PALETTES[hash % MEMBER_PALETTES.length];
+}
+
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) =>
   Array.from(root.querySelectorAll(selector));
@@ -75,13 +94,10 @@ export function avatar(username) {
   element.className = "avatar";
   element.setAttribute("aria-hidden", "true");
   element.textContent = String(username || "?").slice(0, 1).toUpperCase();
-  const hue =
-    [...String(username || "")].reduce(
-      (sum, char) => sum + char.charCodeAt(0),
-      0
-    ) % 100;
-  element.style.backgroundColor = `hsl(${hue + 40} 23% 90%)`;
-  element.style.color = `hsl(${hue + 40} 22% 40%)`;
+  const theme = memberTheme(username);
+  element.style.backgroundColor = theme.bg;
+  element.style.color = theme.ink;
+  element.style.borderColor = theme.border;
   return element;
 }
 
@@ -102,7 +118,25 @@ export function notify(message, failed = false) {
   toast.textContent = message;
   toast.classList.toggle("failed", failed);
   toast.hidden = false;
+  if (typeof toast.showPopover === "function") {
+    try {
+      if (!toast.matches?.(":popover-open")) {
+        toast.showPopover();
+      }
+    } catch {
+      /* Fallback to fixed positioning when popover API is unavailable. */
+    }
+  }
   toastTimer = setTimeout(() => {
+    if (typeof toast.hidePopover === "function") {
+      try {
+        if (toast.matches?.(":popover-open")) {
+          toast.hidePopover();
+        }
+      } catch {
+        /* Ignore already-closed popover. */
+      }
+    }
     toast.hidden = true;
   }, 4500);
 }
@@ -115,6 +149,20 @@ export function showPageError(error) {
 
 export function clearPageError() {
   const banner = $("#pageError");
+  banner.hidden = true;
+  banner.textContent = "";
+}
+
+export function showPageWarning(message) {
+  const banner = $("#pageWarning");
+  if (!banner) return;
+  banner.textContent = message;
+  banner.hidden = false;
+}
+
+export function clearPageWarning() {
+  const banner = $("#pageWarning");
+  if (!banner) return;
   banner.hidden = true;
   banner.textContent = "";
 }

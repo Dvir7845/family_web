@@ -61,12 +61,15 @@ export function renderMembers({ onReload }) {
     driverCheckbox.setAttribute("aria-label", `נהג: ${member.username}`);
     driverCheckbox.addEventListener("change", () =>
       runButtonAction(driverCheckbox, async () => {
+        const nextValue = driverCheckbox.checked;
         try {
           await api(`/members/${member.id}/driver`, "PATCH", {
-            driver: driverCheckbox.checked
+            driver: nextValue
           });
-        } finally {
           await onReload();
+        } catch (error) {
+          driverCheckbox.checked = !nextValue;
+          throw error;
         }
       })
     );
@@ -84,12 +87,15 @@ export function renderMembers({ onReload }) {
     );
     tmCheckbox.addEventListener("change", () =>
       runButtonAction(tmCheckbox, async () => {
+        const nextValue = tmCheckbox.checked;
         try {
           await api(`/members/${member.id}/task-manager`, "PATCH", {
-            taskManager: tmCheckbox.checked
+            taskManager: nextValue
           });
-        } finally {
           await onReload();
+        } catch (error) {
+          tmCheckbox.checked = !nextValue;
+          throw error;
         }
       })
     );

@@ -16,6 +16,10 @@ async function run() {
     "src/main/resources/static/assets/js/views/events.js"
   );
 
+  const domMod = await loadEsm("src/main/resources/static/assets/js/dom.js");
+  const statsMod = await loadEsm("src/main/resources/static/assets/js/stats.js");
+  const stateMod = await loadEsm("src/main/resources/static/assets/js/state.js");
+
   // dates.js
   assert.equal(dates.toHebrewNumber(1), "א׳");
   assert.equal(dates.toHebrewNumber(15), "ט״ו");
@@ -110,6 +114,12 @@ async function run() {
       detail: "Cannot delete the demo account"
     }),
     "אי אפשר למחוק את חשבון ההדגמה."
+  );
+  assert.equal(
+    apiMod.errorMessage(403, {
+      detail: "Only the assigned member can complete this task"
+    }),
+    "רק בן או בת המשפחה שהמשימה משויכת אליהם יכולים לסמן אותה כבוצעה."
   );
 
   // getCsrf() redirects to login when session expired (401)
@@ -437,6 +447,302 @@ async function run() {
       days: ["FRIDAY"]
     }
   );
+
+  // dates.js: greetings, short month parts, event countdowns, weekStart sync
+  assert.equal(dates.getIsraelGreeting(new Date("2026-11-19T06:00:00Z")), "בוקר טוב"); // 08:00 IST
+  assert.equal(dates.getIsraelGreeting(new Date("2026-11-19T11:00:00Z")), "צהריים טובים"); // 13:00 IST
+  assert.equal(
+    dates.getIsraelGreeting(new Date("2026-11-19T16:00:00Z")),
+    "אחר הצהריים נעימים"
+  ); // 18:00 IST
+  assert.equal(dates.getIsraelGreeting(new Date("2026-11-19T19:00:00Z")), "ערב טוב"); // 21:00 IST
+  assert.equal(dates.getIsraelGreeting(new Date("2026-11-19T00:00:00Z")), "לילה שקט"); // 02:00 IST
+
+  const novParts = dates.formatShortMonthParts("2026-11-05");
+  assert.equal(novParts.day, "5");
+  assert.ok(novParts.month.length > 0, "returns short Hebrew month name");
+  assert.deepEqual(dates.formatShortMonthParts(""), { day: "—", month: "" });
+
+  assert.deepEqual(dates.formatEventCountdown("2026-11-19", "2026-11-19"), {
+    label: "היום",
+    kind: "today"
+  });
+  assert.deepEqual(dates.formatEventCountdown("2026-11-20", "2026-11-19"), {
+    label: "מחר",
+    kind: "soon"
+  });
+  assert.deepEqual(dates.formatEventCountdown("2026-11-24", "2026-11-19"), {
+    label: "בעוד 5 ימים",
+    kind: "soon"
+  });
+  assert.deepEqual(dates.formatEventCountdown("2026-12-01", "2026-11-19"), {
+    label: "בעוד 12 ימים",
+    kind: "upcoming"
+  });
+  assert.deepEqual(dates.formatEventCountdown("2026-11-18", "2026-11-19"), {
+    label: "עבר",
+    kind: "past"
+  });
+  assert.equal(dates.formatEventCountdown("invalid", "2026-11-19"), null);
+
+  const syncedDays = dates.getWeekDays("2026-11-15", "2026-11-19");
+  assert.equal(syncedDays[0].isoDate, "2026-11-15");
+  assert.equal(syncedDays[4].isToday, true);
+  assert.equal(syncedDays[6].isoDate, "2026-11-21");
+
+  // api.js: expanded domain translations, dynamic regex, Jakarta defaults
+  assert.equal(
+    apiMod.errorMessage(400, { detail: "Cannot book past dates" }),
+    "אי אפשר להזמין רכב לתאריכים שכבר עברו."
+  );
+  assert.equal(
+    apiMod.errorMessage(403, { detail: "Cannot cancel booking" }),
+    "אין לך הרשאה לבטל את ההזמנה הזאת."
+  );
+  assert.equal(
+    apiMod.errorMessage(400, { detail: "Invalid year" }),
+    "השנה שנבחרה אינה תקינה."
+  );
+  assert.equal(
+    apiMod.errorMessage(400, { detail: "Invited user does not exist" }),
+    "אחד המוזמנים שנבחרו כבר אינו קיים. רעננו את הרשימה."
+  );
+  assert.equal(
+    apiMod.errorMessage(404, { detail: "Task not found among your assignments" }),
+    "המשימה לא נמצאה בין המשימות שבאחריותך."
+  );
+  assert.equal(
+    apiMod.errorMessage(404, { detail: "Booking not found" }),
+    "ההזמנה כבר לא קיימת. רעננו את הלוח."
+  );
+  assert.equal(
+    apiMod.errorMessage(400, { detail: "Invited user with ID 99 does not exist" }),
+    "אחד המוזמנים שנבחרו כבר אינו קיים במערכת. רעננו ונסו שוב."
+  );
+
+  assert.equal(
+    apiMod.translateFieldError("name", "must not be blank"),
+    "שדה השם הוא שדה חובה."
+  );
+  assert.equal(
+    apiMod.translateFieldError("quantity", "must be greater than 0"),
+    "הכמות חייב להיות גדול מאפס."
+  );
+  assert.equal(
+    apiMod.translateFieldError("name", "size must be between 0 and 100"),
+    "השם יכול להכיל עד 100 תווים."
+  );
+  assert.equal(
+    apiMod.translateFieldError("newPassword", "size must be between 8 and 72"),
+    "הסיסמה החדשה חייב להכיל בין 8 ל־72 תווים."
+  );
+  assert.ok(
+    !/[A-Za-z]/.test(apiMod.translateFieldError("username", "some unknown english message")),
+    "unknown English field errors do not leak"
+  );
+  assert.ok(
+    !/[A-Za-z]/.test(
+      apiMod.errorMessage(400, {
+        detail: "Validation failed",
+        errors: { name: "unexpected validator error" }
+      })
+    ),
+    "errorMessage never leaks unknown English validation messages"
+  );
+
+  // dom.js: memberTheme produces valid, deterministic palettes
+  const dvirTheme = domMod.memberTheme("dvir");
+  assert.equal(dvirTheme, domMod.memberTheme("dvir"), "memberTheme is deterministic");
+  assert.ok(domMod.MEMBER_PALETTES.includes(dvirTheme));
+  const distinctThemes = new Set(
+    ["dvir", "dana", "noam", "maya", "omer", "tamar", "eli"].map(
+      name => domMod.memberTheme(name).bg
+    )
+  );
+  assert.ok(distinctThemes.size >= 3, "assigns varied palettes across household members");
+
+  // tasks.buildWeeklySchedule respects explicit weekStart while marking real today
+  const explicitWeekSchedule = tasksMod.buildWeeklySchedule(
+    [
+      {
+        id: 50,
+        name: "סידור חדר",
+        type: "ONETIME",
+        taskDate: "2026-11-18",
+        assigneeId: 10,
+        completed: false
+      }
+    ],
+    assignees,
+    {
+      today: "2026-11-19",
+      weekStart: "2026-11-15",
+      currentUserId: 10
+    }
+  );
+  assert.equal(explicitWeekSchedule.weekDays[0].isoDate, "2026-11-15");
+  assert.equal(explicitWeekSchedule.weekDays[4].isToday, true);
+  assert.equal(explicitWeekSchedule.totalScheduled, 1);
+  assert.equal(
+    explicitWeekSchedule.rows.find(r => r.username === "dvir").cells[3][0].id,
+    50
+  );
+
+  // Minimal DOM mock for dom.notify, stats.renderStats, renderWeeklySchedule, renderShopping, renderEvents
+  class MockElement {
+    constructor(tagName = "div") {
+      this.tagName = tagName;
+      this.children = [];
+      this.dataset = {};
+      this.style = {};
+      this.className = "";
+      this.textContent = "";
+      this.hidden = false;
+      this.disabled = false;
+      this.value = "";
+      this.attributes = {};
+      this.listeners = {};
+      this._popoverOpen = false;
+      this.showPopoverCalls = 0;
+      this.hidePopoverCalls = 0;
+      this.classList = {
+        add: (...names) => {
+          const current = new Set(this.className.split(/\s+/).filter(Boolean));
+          names.forEach(n => current.add(n));
+          this.className = [...current].join(" ");
+        },
+        toggle: (name, force) => {
+          const current = new Set(this.className.split(/\s+/).filter(Boolean));
+          const shouldAdd = force === undefined ? !current.has(name) : Boolean(force);
+          if (shouldAdd) current.add(name);
+          else current.delete(name);
+          this.className = [...current].join(" ");
+          return shouldAdd;
+        },
+        contains: name => this.className.split(/\s+/).includes(name)
+      };
+    }
+
+    append(...items) {
+      this.children.push(...items);
+    }
+
+    replaceChildren(...items) {
+      this.children = items;
+    }
+
+    setAttribute(name, value) {
+      this.attributes[name] = String(value);
+    }
+
+    removeAttribute(name) {
+      delete this.attributes[name];
+    }
+
+    addEventListener(name, fn) {
+      this.listeners[name] = fn;
+    }
+
+    matches(selector) {
+      return selector === ":popover-open" ? this._popoverOpen : false;
+    }
+
+    showPopover() {
+      this.showPopoverCalls += 1;
+      this._popoverOpen = true;
+    }
+
+    hidePopover() {
+      this.hidePopoverCalls += 1;
+      this._popoverOpen = false;
+    }
+  }
+
+  const originalDocument = globalThis.document;
+  const mockElements = new Map();
+  globalThis.document = {
+    querySelector(selector) {
+      if (!mockElements.has(selector)) {
+        mockElements.set(selector, new MockElement());
+      }
+      return mockElements.get(selector);
+    },
+    querySelectorAll() {
+      return [];
+    },
+    createElement(tag) {
+      return new MockElement(tag);
+    }
+  };
+
+  try {
+    // dom.notify uses Popover API when available
+    const originalSetTimeout = globalThis.setTimeout;
+    const originalClearTimeout = globalThis.clearTimeout;
+    globalThis.setTimeout = () => 1;
+    globalThis.clearTimeout = () => {};
+    try {
+      domMod.notify("הודעת בדיקה");
+      const toast = mockElements.get("#toast");
+      assert.equal(toast.showPopoverCalls, 1, "notify calls showPopover()");
+      assert.equal(toast.textContent, "הודעת בדיקה");
+      assert.equal(toast.hidden, false);
+    } finally {
+      globalThis.setTimeout = originalSetTimeout;
+      globalThis.clearTimeout = originalClearTimeout;
+    }
+
+    // stats.renderStats counts "באחריותי" even when an unassigned open task exists (Finding #5)
+    stateMod.state.view = "tasks";
+    stateMod.state.user = user;
+    stateMod.state.assignees = assignees;
+    stateMod.state.tasks = [
+      { id: 1, name: "שלי", type: "ONETIME", taskDate: "2026-11-19", assigneeId: 10, completed: false },
+      { id: 2, name: "ללא אחראי", type: "WEEKLY", day: "SUNDAY", assigneeId: null, completed: false },
+      { id: 3, name: "בוצעה", type: "ONETIME", taskDate: "2026-11-19", assigneeId: 10, completed: true }
+    ];
+    statsMod.renderStats(stateMod.state);
+    assert.equal(mockElements.get("#statLabel2").textContent, "באחריותי");
+    assert.equal(
+      mockElements.get("#statValue2").textContent,
+      "1",
+      "counts current user's open tasks even when unassigned tasks exist"
+    );
+
+    // tasks.renderWeeklySchedule adds .is-empty-day to empty day cells
+    stateMod.state.weeklyStats = { weekStart: "2026-11-15", weekEnd: "2026-11-21", members: [] };
+    tasksMod.renderWeeklySchedule({});
+    const scheduleRows = mockElements.get("#weeklyScheduleBody").children;
+    assert.equal(scheduleRows.length, 3, "renders dana, dvir, and unassigned rows");
+    const dvirScheduleCells = scheduleRows[1].children.slice(1);
+    const emptyCells = dvirScheduleCells.filter(td => td.classList.contains("is-empty-day"));
+    assert.ok(emptyCells.length >= 1, "marks empty schedule day cells with .is-empty-day");
+
+    // shopping.renderShopping populates #shoppingGrid with .shopping-card elements
+    stateMod.state.shopping = [
+      { id: 101, productName: "חלב", quantity: 2, updatedAt: new Date().toISOString() },
+      { id: 102, productName: "קפה", quantity: 1, updatedAt: "2020-01-01T00:00:00Z" }
+    ];
+    globalThis.document.querySelector("#searchInput").value = "";
+    shoppingMod.renderShopping({ onReload: async () => {}, onShowEmpty: () => {} });
+    const shoppingCards = mockElements.get("#shoppingGrid").children;
+    assert.equal(shoppingCards.length, 2, "renders 2 shopping cards into #shoppingGrid");
+    assert.ok(shoppingCards[0].classList.contains("shopping-card"));
+    assert.ok(shoppingCards[1].classList.contains("is-stale"), "marks old shopping item stale");
+
+    // events.renderEvents populates #eventsList with .event-card elements
+    stateMod.state.events = [
+      { id: 201, description: "ארוחת שישי", eventDate: "2026-11-20", invitedUserIds: [10, 20] },
+      { id: 202, description: "פיקניק", eventDate: "2026-11-25", invitedUserIds: [] }
+    ];
+    eventsMod.renderEvents({ onReload: async () => {}, onShowEmpty: () => {} });
+    const eventCards = mockElements.get("#eventsList").children;
+    assert.equal(eventCards.length, 2, "renders 2 event cards into #eventsList");
+    assert.ok(eventCards[0].classList.contains("event-card"));
+    assert.ok(eventCards[1].classList.contains("event-card"));
+  } finally {
+    globalThis.document = originalDocument;
+  }
 
   console.log("Frontend unit checks passed");
 }

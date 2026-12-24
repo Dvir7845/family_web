@@ -4,9 +4,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#254c46">
+  <meta name="theme-color" content="#1e443d">
   <title>ביחד בבית · הלוח המשפחתי</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/assets/styles.css">
   <script type="module" src="/assets/app.js"></script>
 </head>
@@ -18,38 +21,38 @@
           הקטנים, של כולנו</small></span></a>
     <span class="sidebar-label">הבית שלנו</span>
     <nav class="main-nav" aria-label="ניווט ראשי">
-      <button class="nav-item active" data-view="tasks" type="button" aria-current="page"><svg class="icon">
+      <button class="nav-item active" data-view="tasks" type="button" aria-current="page"><svg class="icon" aria-hidden="true">
           <use href="/assets/icons.svg#tasks"></use>
         </svg><span>משימות הבית</span><span id="navTaskCount" class="nav-count">—</span></button>
-      <button class="nav-item" data-view="shopping" type="button"><svg class="icon">
+      <button class="nav-item" data-view="shopping" type="button"><svg class="icon" aria-hidden="true">
           <use href="/assets/icons.svg#shopping"></use>
         </svg><span>רשימת קניות</span><span id="navShoppingCount" class="nav-count">—</span></button>
       <button class="nav-item" data-view="events" type="button">
-        <svg class="icon">
+        <svg class="icon" aria-hidden="true">
           <use href="/assets/icons.svg#calendar"></use>
         </svg>
         <span>אירועים משפחתיים</span>
         <span id="navEventCount" class="nav-count">—</span>
       </button>
-      <button id="vehicleNavigation" class="nav-item" data-view="vehicles" type="button" hidden><svg class="icon">
+      <button id="vehicleNavigation" class="nav-item" data-view="vehicles" type="button" hidden><svg class="icon" aria-hidden="true">
           <use href="/assets/icons.svg#car"></use>
         </svg><span>מי משתמש ברכב</span></button>
     </nav>
     <div id="adminNavigation" class="admin-navigation" hidden><span class="sidebar-label">ניהול המשפחה</span><button
         id="openMembers" class="nav-item" type="button" aria-label="ניהול בני המשפחה" title="ניהול בני המשפחה"><svg
-          class="icon">
+          class="icon" aria-hidden="true">
           <use href="/assets/icons.svg#users"></use>
         </svg><span>בני המשפחה</span></button></div>
-    <div class="sidebar-note"><svg class="icon">
+    <div class="sidebar-note"><svg class="icon" aria-hidden="true">
         <use href="/assets/icons.svg#home"></use>
       </svg><strong>כל אחד עושה קצת.</strong><span>ביחד זה עושה הבדל.</span></div>
-    <button id="openPassword" class="nav-item" type="button"><svg class="icon">
+    <button id="openPassword" class="nav-item" type="button"><svg class="icon" aria-hidden="true">
         <use href="/assets/icons.svg#key"></use>
       </svg><span>שינוי סיסמה</span></button>
-    <div class="account-block"><span id="userAvatar" class="avatar">·</span>
+    <div id="accountBlock" class="account-block"><span id="userAvatar" class="avatar" aria-hidden="true">·</span>
       <div class="account-info"><b id="currentUsername">מתחברים…</b><span id="currentRole">החשבון שלך</span></div>
       <button id="logoutButton" class="icon-button" type="button" aria-label="יציאה מהחשבון" title="יציאה מהחשבון"><svg
-          class="icon">
+          class="icon" aria-hidden="true">
           <use href="/assets/icons.svg#logout"></use>
         </svg></button>
     </div>
@@ -57,80 +60,87 @@
 
   <main id="mainContent" class="main-content" tabindex="-1">
     <header class="topbar">
-      <div class="topbar-context"><span class="status-dot"></span><span>הלוח המשפחתי שלנו</span></div><time
-        id="today"></time>
+      <div class="topbar-context"><span class="status-dot" aria-hidden="true"></span><span id="homePulse">הלוח המשפחתי שלנו</span></div>
+      <time id="today"></time>
     </header>
     <section class="page-heading">
       <div><span id="pageEyebrow" class="eyebrow">קצת סדר, הרבה ביחד</span>
         <h1 id="pageTitle">משימות הבית</h1>
         <p id="pageDescription" class="muted">כל המשימות במקום אחד. כל אחד יודע מה החלק שלו.</p>
-      </div><button id="primaryAction" class="button button-primary" type="button" hidden><svg class="icon">
+      </div><button id="primaryAction" class="button button-primary" type="button" hidden><svg class="icon" aria-hidden="true">
           <use href="/assets/icons.svg#plus"></use>
         </svg><span>הוספת משימה</span></button>
     </section>
     <section class="stats-grid" aria-label="סיכום הרשימה">
       <article class="stat-card">
         <div><span id="statLabel1">משימות פתוחות</span><strong id="statValue1">—</strong></div><span
-          class="stat-icon sage"><svg class="icon">
+          class="stat-icon sage"><svg class="icon" aria-hidden="true">
             <use id="statIcon1" href="/assets/icons.svg#tasks"></use>
           </svg></span>
       </article>
       <article class="stat-card">
         <div><span id="statLabel2">באחריותי</span><strong id="statValue2">—</strong></div><span
-          class="stat-icon peach"><svg class="icon">
+          class="stat-icon peach"><svg class="icon" aria-hidden="true">
             <use id="statIcon2" href="/assets/icons.svg#users"></use>
           </svg></span>
       </article>
       <article class="stat-card">
         <div><span id="statLabel3">כבר הושלמו</span><strong id="statValue3">—</strong></div><span
-          class="stat-icon lavender"><svg class="icon">
+          class="stat-icon lavender"><svg class="icon" aria-hidden="true">
             <use id="statIcon3" href="/assets/icons.svg#check"></use>
           </svg></span>
       </article>
     </section>
     <section id="weeklyTaskPanel" class="weekly-task-panel" aria-labelledby="weeklyTaskTitle" hidden>
-      <div class="weekly-task-heading"><div><span class="eyebrow">כל משימה קטנה עושה הבדל</span><h2 id="weeklyTaskTitle">אלופי השבוע בבית</h2><p id="weeklyTaskDates" class="muted"></p></div><span class="weekly-total" id="weeklyTaskTotal"></span></div>
+      <div class="weekly-task-heading">
+        <div>
+          <span class="eyebrow">אלופי השבוע בבית</span>
+          <div class="weekly-heading-line">
+            <h2 id="weeklyTaskTitle">ההתקדמות השבועית</h2>
+            <p id="weeklyTaskDates" class="muted"></p>
+          </div>
+        </div>
+        <div class="weekly-heading-meta">
+          <span class="weekly-total" id="weeklyTaskTotal"></span>
+        </div>
+      </div>
       <p id="weeklyTaskMessage" class="weekly-task-message" role="status"></p>
-      <div class="weekly-chart-scroll" tabindex="0" role="region" aria-label="גרף עמודות: משימות שהושלמו השבוע לכל בן משפחה"><ul id="weeklyTaskChart" class="weekly-task-chart"></ul></div>
+      <div class="weekly-chart-scroll" tabindex="0" role="region" aria-label="גרף התקדמות: משימות שהושלמו השבוע לכל בן משפחה">
+        <ul id="weeklyTaskChart" class="weekly-task-chart"></ul>
+      </div>
       <p class="weekly-task-note">ראשון עד שבת · לפי שעון ישראל · גביע לכל המובילים בשוויון</p>
     </section>
-    <section id="weeklySchedulePanel" class="weekly-schedule-panel" aria-labelledby="weeklyScheduleTitle" hidden>
-      <div class="weekly-schedule-heading">
-        <div>
-          <span class="eyebrow">מבט שבועי על הבית</span>
-          <h2 id="weeklyScheduleTitle">משימות השבוע לפי בני הבית</h2>
-          <p id="weeklyScheduleDates" class="muted"></p>
-        </div>
-        <div class="weekly-schedule-legend" aria-label="מקרא סוגי משימות">
-          <span class="legend-chip recurring">חוזרת</span>
-          <span class="legend-chip onetime">חד־פעמית</span>
-          <span class="legend-chip done">הושלמה</span>
-        </div>
-      </div>
-      <div id="weeklyScheduleScroll" class="weekly-schedule-scroll" tabindex="0" role="region" aria-label="טבלת משימות שבועית לפי ימים ובני בית">
-        <table class="weekly-schedule-table">
-          <thead id="weeklyScheduleHead"></thead>
-          <tbody id="weeklyScheduleBody"></tbody>
-        </table>
-      </div>
-      <p id="weeklyScheduleEmpty" class="muted weekly-schedule-empty" hidden>אין משימות משובצות לשבוע הנוכחי.</p>
-    </section>
     <p id="pageError" class="notice" role="alert" hidden></p>
+    <p id="pageWarning" class="notice warning" role="status" hidden></p>
     <section class="board" aria-labelledby="boardTitle">
       <div class="board-heading">
         <div>
           <h2 id="boardTitle">מה צריך לעשות?</h2><span id="boardCount" class="muted">טוענים את הרשימה…</span>
-        </div><button id="refreshButton" class="button button-quiet" type="button"><svg class="icon">
-            <use href="/assets/icons.svg#refresh"></use>
-          </svg><span>רענון</span></button>
+        </div>
+        <div class="board-heading-actions">
+          <div id="taskViewToggle" class="segmented-control view-mode-toggle" aria-label="תצוגת משימות" hidden>
+            <button class="selected" data-task-mode="list" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#list"></use></svg><span>רשימה</span></button>
+            <button data-task-mode="schedule" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#grid"></use></svg><span>לו״ז שבועי</span></button>
+          </div>
+          <button id="refreshButton" class="button button-quiet" type="button"><svg class="icon" aria-hidden="true">
+              <use href="/assets/icons.svg#refresh"></use>
+            </svg><span>רענון</span></button>
+        </div>
       </div>
+      <form id="quickShoppingForm" class="quick-add-bar" hidden>
+        <label class="sr-only" for="quickProductName">הוספת מוצר מהירה</label>
+        <input id="quickProductName" type="text" maxlength="100" placeholder="הוספה מהירה לרשימה — למשל חלב, עגבניות…" required>
+        <label class="sr-only" for="quickProductQuantity">כמות</label>
+        <input id="quickProductQuantity" class="quick-qty-input" type="number" min="1" max="2147483647" step="1" value="1" required>
+        <button id="quickShoppingSubmit" class="button button-primary button-compact" type="submit"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg><span>הוספה</span></button>
+      </form>
       <div class="board-toolbar">
         <div id="taskFilters" class="segmented-control" aria-label="סינון משימות"><button class="selected"
             data-filter="all" type="button" aria-pressed="true">הכול</button><button data-filter="mine" type="button"
             aria-pressed="false">באחריותי</button><button data-filter="open" type="button"
             aria-pressed="false">פתוחות</button><button data-filter="done" type="button"
             aria-pressed="false">הושלמו</button></div>
-        <div class="search-controls"><label class="search-field"><svg class="icon">
+        <div class="search-controls"><label class="search-field"><svg class="icon" aria-hidden="true">
               <use href="/assets/icons.svg#search"></use>
             </svg><input id="searchInput" type="search" aria-label="חיפוש ברשימה"
               placeholder="חיפוש משימה או אחראי…"></label><select id="taskTypeFilter" aria-label="סינון לפי סוג משימה">
@@ -148,14 +158,34 @@
             <option value="6">שבת</option>
           </select><button id="clearFiltersButton" class="button button-quiet clear-filters-button" type="button" hidden>ניקוי סינון</button></div>
       </div>
+      <section id="weeklySchedulePanel" class="weekly-schedule-panel" aria-labelledby="weeklyScheduleTitle" hidden>
+        <div class="weekly-schedule-heading">
+          <div>
+            <h3 id="weeklyScheduleTitle">משימות השבוע לפי בני הבית</h3>
+            <p id="weeklyScheduleDates" class="muted"></p>
+          </div>
+          <div class="weekly-schedule-legend" aria-label="מקרא סוגי משימות">
+            <span class="legend-chip recurring">חוזרת</span>
+            <span class="legend-chip onetime">חד־פעמית</span>
+            <span class="legend-chip done">הושלמה</span>
+          </div>
+        </div>
+        <div id="weeklyScheduleScroll" class="weekly-schedule-scroll" tabindex="0" role="region" aria-label="טבלת משימות שבועית לפי ימים ובני בית">
+          <table class="weekly-schedule-table">
+            <thead id="weeklyScheduleHead"></thead>
+            <tbody id="weeklyScheduleBody"></tbody>
+          </table>
+        </div>
+        <p id="weeklyScheduleEmpty" class="muted weekly-schedule-empty" hidden>אין משימות משובצות לשבוע הנוכחי.</p>
+      </section>
       <section id="vehicleBoard" hidden aria-label="לוח רכבים חודשי">
         <div class="vehicle-toolbar">
           <div class="vehicle-month-group">
             <label for="vehicleMonth">חודש</label>
             <div class="vehicle-month-nav">
-              <button id="vehiclePrevMonth" class="icon-button" type="button" aria-label="חודש קודם" title="חודש קודם"><svg class="icon"><use href="/assets/icons.svg#chevron-right"></use></svg></button>
+              <button id="vehiclePrevMonth" class="icon-button" type="button" aria-label="חודש קודם" title="חודש קודם"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg></button>
               <input id="vehicleMonth" type="month" min="0001-01" max="9999-12">
-              <button id="vehicleNextMonth" class="icon-button" type="button" aria-label="חודש הבא" title="חודש הבא"><svg class="icon"><use href="/assets/icons.svg#chevron-left"></use></svg></button>
+              <button id="vehicleNextMonth" class="icon-button" type="button" aria-label="חודש הבא" title="חודש הבא"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#chevron-left"></use></svg></button>
               <button id="vehicleTodayMonth" class="button button-secondary button-compact" type="button">החודש</button>
             </div>
           </div>
@@ -175,21 +205,23 @@
         <p id="vehicleEmpty" class="muted" hidden>עדיין אין רכבים. מנהל שהוא נהג יכול להוסיף רכב.</p>
         <div class="vehicle-calendar-scroll"><div id="vehicleCalendar" class="vehicle-calendar"></div></div>
       </section>
-      <div id="loadingState" class="loading-state" role="status"><span class="spinner"></span>רגע, מסדרים את הלוח…</div>
+      <div id="loadingState" class="loading-state" role="status"><span class="spinner" aria-hidden="true"></span>רגע, מסדרים את הלוח…</div>
       <div id="tableContainer" class="table-container" hidden>
         <table>
           <thead id="tableHead"></thead>
           <tbody id="tableBody"></tbody>
         </table>
       </div>
-      <div id="emptyState" class="empty-state" hidden><span class="empty-icon"><svg class="icon">
+      <div id="shoppingGrid" class="shopping-grid" hidden></div>
+      <div id="eventsList" class="events-list" hidden></div>
+      <div id="emptyState" class="empty-state" hidden><span class="empty-icon"><svg class="icon" aria-hidden="true">
             <use id="emptyIcon" href="/assets/icons.svg#tasks"></use>
           </svg></span>
         <h3 id="emptyTitle">מתחילים בלוח נקי</h3>
         <p id="emptyDescription" class="muted"></p><button id="emptyAction" class="button button-primary" type="button"
           hidden></button>
       </div>
-      <footer class="board-footer"><span id="boardNote"><svg class="icon">
+      <footer class="board-footer"><span id="boardNote"><svg class="icon" aria-hidden="true">
             <use href="/assets/icons.svg#users"></use>
           </svg><span>כולם רואים את הלוח. האחראי למשימה מסמן ביצוע.</span></span><span id="lastSynced"
           class="muted"></span></footer>
@@ -201,7 +233,7 @@
     <form id="taskForm" method="post" action="/tasks">
       <div class="dialog-header">
         <div><span class="eyebrow">משימות הבית</span><h2 id="taskDialogTitle">משימה חדשה</h2></div>
-        <button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon"><use href="/assets/icons.svg#close"></use></svg></button>
+        <button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button>
       </div>
       <input name="id" type="hidden">
       <label for="taskName">מה צריך לעשות?</label>
@@ -265,7 +297,7 @@
       <div class="dialog-header">
         <div><span class="eyebrow">רשימת הקניות</span>
           <h2 id="shoppingDialogTitle">מה חסר בבית?</h2>
-        </div><button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon">
+        </div><button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon" aria-hidden="true">
             <use href="/assets/icons.svg#close"></use>
           </svg></button>
       </div><input name="id" type="hidden"><label for="productName">שם המוצר</label><input id="productName"
@@ -280,29 +312,23 @@
   </dialog>
 
   <dialog id="eventDialog" class="form-dialog" aria-labelledby="eventDialogTitle">
-
     <form id="eventForm" method="post" action="/events">
       <div class="dialog-header">
         <div>
           <span class="eyebrow">אירועים משפחתיים</span>
           <h2 id="eventDialogTitle">אירוע חדש</h2>
         </div>
-
         <button class="icon-button" data-close type="button" aria-label="סגירה">
-          <svg class="icon">
+          <svg class="icon" aria-hidden="true">
             <use href="/assets/icons.svg#close"></use>
           </svg>
         </button>
       </div>
-
       <input name="id" type="hidden">
-
       <label for="eventDescription">מה האירוע?</label>
       <input id="eventDescription" name="description" maxlength="500" placeholder="למשל, ארוחת ערב משפחתית" required>
-
       <label for="eventDate">תאריך האירוע</label>
       <input id="eventDate" name="eventDate" type="date" required>
-
       <fieldset>
         <legend>מי מוזמן?</legend>
         <div class="invitee-actions">
@@ -311,16 +337,10 @@
         </div>
         <div id="eventInvitees"></div>
       </fieldset>
-
       <p class="form-error notice" role="alert" hidden></p>
-
       <div class="dialog-actions">
-        <button class="button button-primary" type="submit">
-          שמירת האירוע
-        </button>
-        <button class="button button-secondary" data-close type="button">
-          ביטול
-        </button>
+        <button class="button button-primary" type="submit">שמירת האירוע</button>
+        <button class="button button-secondary" data-close type="button">ביטול</button>
       </div>
     </form>
   </dialog>
@@ -329,7 +349,7 @@
     <form id="passwordForm">
       <div class="dialog-header">
         <div><span class="eyebrow">אבטחת החשבון</span><h2 id="passwordDialogTitle">שינוי הסיסמה שלי</h2></div>
-        <button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon"><use href="/assets/icons.svg#close"></use></svg></button>
+        <button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button>
       </div>
       <label for="currentPassword">סיסמה נוכחית</label><input id="currentPassword" type="password" autocomplete="current-password" maxlength="72" required>
       <label for="newPassword">סיסמה חדשה</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
@@ -344,7 +364,7 @@
       <div class="dialog-header">
         <div><span class="eyebrow">ניהול המשפחה</span>
           <h2 id="memberDialogTitle">בני המשפחה</h2>
-        </div><button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon">
+        </div><button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon" aria-hidden="true">
             <use href="/assets/icons.svg#close"></use>
           </svg></button>
       </div>
@@ -368,7 +388,7 @@
     <form id="vehicleForm">
       <div class="dialog-header">
         <div><span class="eyebrow">רכבים משפחתיים</span><h2 id="vehicleDialogTitle">הוספת רכב</h2></div>
-        <button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon"><use href="/assets/icons.svg#close"></use></svg></button>
+        <button class="icon-button" data-close type="button" aria-label="סגירה"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button>
       </div>
       <label for="vehicleName">שם הרכב / מספר רישוי</label><input id="vehicleName" maxlength="100" required><p class="form-error notice" role="alert" hidden></p><div class="dialog-actions"><button class="button button-primary" type="submit">שמירה</button><button class="button button-secondary" type="button" data-close>ביטול</button></div>
     </form>
@@ -377,7 +397,7 @@
     <form id="confirmForm" method="dialog">
       <div class="dialog-header">
         <h2 id="confirmTitle">למחוק מהרשימה?</h2><button class="icon-button" data-close type="button"
-          aria-label="סגירה"><svg class="icon">
+          aria-label="סגירה"><svg class="icon" aria-hidden="true">
             <use href="/assets/icons.svg#close"></use>
           </svg></button>
       </div>
@@ -387,7 +407,7 @@
           class="button button-secondary" data-close type="button">להשאיר ברשימה</button></div>
     </form>
   </dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 </body>
 
 </html>

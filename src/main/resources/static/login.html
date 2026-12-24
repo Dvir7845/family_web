@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#254c46">
+  <meta name="theme-color" content="#1e443d">
   <title>ביחד בבית · התחברות</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/login.js" defer></script>
 </head>
@@ -16,15 +19,15 @@
       <div class="login-content">
         <span class="eyebrow">נעים לחזור</span>
         <h1 id="loginTitle">ברוכים הבאים<br>הביתה.</h1>
-        <p class="muted login-intro">המשימות, הקניות וכל מה שצריך לזכור —<br>במקום אחד, לכל המשפחה.</p>
+        <p class="muted login-intro">המשימות, הקניות, האירועים והרכב —<br>במקום אחד חם ומסודר, לכל המשפחה.</p>
         <p id="loginMessage" class="notice" role="alert" hidden></p>
         <form id="loginForm" method="post" action="/login">
           <input id="csrfInput" type="hidden">
           <label for="username">שם משתמש</label>
           <input id="username" name="username" type="text" autocomplete="username" dir="auto" placeholder="שם המשתמש שלך" required autofocus>
           <label for="password">סיסמה</label>
-          <div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="הסיסמה שלך" required><button id="togglePassword" class="icon-button" type="button" aria-label="הצגת הסיסמה" aria-pressed="false"><svg class="icon"><use id="togglePasswordIcon" href="/assets/icons.svg#eye"></use></svg></button></div>
-          <button id="loginSubmit" class="button button-primary login-submit" type="submit" disabled><span>כניסה לבית שלנו</span><svg class="icon"><use href="/assets/icons.svg#arrow"></use></svg></button>
+          <div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="הסיסמה שלך" required><button id="togglePassword" class="icon-button" type="button" aria-label="הצגת הסיסמה" aria-pressed="false"><svg class="icon" aria-hidden="true"><use id="togglePasswordIcon" href="/assets/icons.svg#eye"></use></svg></button></div>
+          <button id="loginSubmit" class="button button-primary login-submit" type="submit" disabled><span>כניסה לבית שלנו</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow"></use></svg></button>
           <button id="retryLogin" class="text-button" type="button" hidden>ניסיון נוסף לחיבור</button>
         </form>
         <p class="login-help">אין לך חשבון עדיין? מנהל המשפחה יכול ליצור לך אחד.</p>
@@ -35,12 +38,31 @@
       <div class="story-decoration" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><svg class="story-spark"><use href="/assets/icons.svg#spark"></use></svg></div>
       <span class="story-tag">מקום קטן לסדר של הבית</span>
       <h2>לכל אחד יש חלק.<br>ביחד, הבית עובד.</h2>
-      <p>רואים מה צריך לעשות, יודעים מי אחראי<br>וזוכרים מה חסר במקרר.</p>
+      <p>רואים מה צריך לעשות השבוע, מתאמים נסיעות<br>וזוכרים מה חסר במקרר — בלי הודעות שהולכות לאיבוד.</p>
       <div class="illustration-board" aria-hidden="true">
-        <div class="illustration-heading"><span class="mini-house"><svg class="icon"><use href="/assets/icons.svg#home"></use></svg></span><strong>הבית שלנו</strong><span class="illustration-dots">···</span></div>
-        <div class="illustration-row"><span class="illustration-check checked">✓</span><span>משימות הבית</span><span class="illustration-pill">ביחד</span></div>
-        <div class="illustration-row"><span class="illustration-check"></span><span>רשימת הקניות</span><span class="illustration-pill peach">לכולנו</span></div>
-        <div class="illustration-row"><span class="illustration-check"></span><span>כל הדברים הקטנים</span><span class="illustration-avatar">♥</span></div>
+        <div class="illustration-heading">
+          <span class="mini-house"><svg class="icon"><use href="/assets/icons.svg#home"></use></svg></span>
+          <div><strong>הבית שלנו</strong><small>סיכום חי מהלוח</small></div>
+          <span class="illustration-badge">שבוע חדש</span>
+        </div>
+        <div class="illustration-row">
+          <span class="illustration-check checked">✓</span>
+          <div class="illustration-item"><b>הורדת זבל ומיחזור</b><small>חוזרת · כל ראשון ורביעי</small></div>
+          <span class="illustration-avatar terracotta">ד</span>
+        </div>
+        <div class="illustration-row">
+          <span class="illustration-check"></span>
+          <div class="illustration-item"><b>חלב, לחם ועגבניות שרי</b><small>רשימת קניות · 3 פריטים</small></div>
+          <span class="illustration-pill peach">קניות</span>
+        </div>
+        <div class="illustration-row">
+          <span class="illustration-check"></span>
+          <div class="illustration-item"><b>ארוחת שישי משפחתית</b><small>בעוד 3 ימים · כולם מוזמנים</small></div>
+          <span class="illustration-stack">
+            <span class="illustration-avatar teal">מ</span>
+            <span class="illustration-avatar plum">א</span>
+          </span>
+        </div>
       </div>
       <div class="story-bottom"><span class="story-line"></span><span>משפחה אחת. לוח משותף.</span></div>
     </aside>

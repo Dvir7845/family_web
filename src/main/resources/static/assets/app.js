@@ -1,16 +1,24 @@
-import { LIST_PAGE_SIZE, api, getCsrf, unwrapList, unwrapPage } from "./js/api.js";
-import { formatHeaderToday, formatSyncTime } from "./js/dates.js";
+import {
+  LIST_PAGE_SIZE,
+  api,
+  getCsrf,
+  unwrapList,
+  unwrapPage
+} from "./js/api.js";
+import { formatHeaderToday, formatSyncTime, israelToday } from "./js/dates.js";
 import {
   $,
   $$,
   avatar,
   clearPageError,
+  clearPageWarning,
   handleForm,
   runButtonAction,
   showPageError,
+  showPageWarning,
   wireDialogs
 } from "./js/dom.js";
-import { renderStats, renderViewChrome } from "./js/stats.js";
+import { formatHomePulse, renderStats, renderViewChrome } from "./js/stats.js";
 import {
   canManageTasks,
   canManageVehicles,
@@ -35,27 +43,90 @@ import {
   renderVehicles
 } from "./js/views/vehicles.js";
 
-async function loadData(initial = false) {
-  if (state.loading) return;
+let reloadQueued = false;
+
+function setVehicleControlsDisabled(disabled) {
+  [
+    "#vehicleMonth",
+    "#vehiclePrevMonth",
+    "#vehicleNextMonth",
+    "#vehicleTodayMonth"
+  ].forEach(selector => {
+    const el = $(selector);
+    if (el) el.disabled = disabled;
+  });
+}
+
+function updateTodayHeader() {
+  const todayEl = $("#today");
+  if (!todayEl) return;
+  const now = new Date();
+  todayEl.textContent = formatHeaderToday(now);
+  todayEl.dateTime = israelToday(now);
+}
+
+function updateTruncationWarning() {
+  if (state.view === "vehicles" || !state.truncatedViews?.[state.view]) {
+    clearPageWarning();
+    return;
+  }
+  showPageWarning(
+    `הרשימה מכילה יותר מ־${LIST_PAGE_SIZE} פריטים — מוצגים ${LIST_PAGE_SIZE} הפריטים הראשונים בלבד.`
+  );
+}
+
+async function loadVehicleBookings() {
+  if (state.loading || !canUseVehicles(state.user)) return;
   state.loading = true;
   $("#refreshButton").disabled = true;
-  $("#vehicleMonth").disabled = true;
+  setVehicleControlsDisabled(true);
+  clearPageError();
+  try {
+    const bookings = await api(`/vehicles/bookings?month=${state.vehicleMonth}`);
+    state.bookings = unwrapList(bookings);
+    $("#lastSynced").textContent = formatSyncTime();
+    render();
+  } catch (error) {
+    showPageError(error);
+  } finally {
+    state.loading = false;
+    $("#refreshButton").disabled = false;
+    setVehicleControlsDisabled(false);
+    if (reloadQueued) {
+      reloadQueued = false;
+      loadData();
+    }
+  }
+}
+
+async function loadData(initial = false) {
+  if (state.loading) {
+    reloadQueued = true;
+    return;
+  }
+  state.loading = true;
+  $("#refreshButton").disabled = true;
+  setVehicleControlsDisabled(true);
   clearPageError();
 
   if (initial || !state.loaded) {
     $("#loadingState").hidden = false;
     $("#emptyState").hidden = true;
     $("#tableContainer").hidden = true;
+    $("#shoppingGrid").hidden = true;
+    $("#eventsList").hidden = true;
+    $("#weeklySchedulePanel").hidden = true;
   }
 
   try {
+    updateTodayHeader();
     const user = await api("/me");
     const [tasksPayload, shoppingPayload, assignees, eventsPayload, weeklyStats] =
       await Promise.all([
-        api(`/tasks?size=${LIST_PAGE_SIZE}`),
+        api(`/tasks?size=${LIST_PAGE_SIZE}&sort=id,asc`),
         api(`/shopping-items?size=${LIST_PAGE_SIZE}`),
         api("/members"),
-        api(`/events?size=${LIST_PAGE_SIZE}`),
+        api(`/events?size=${LIST_PAGE_SIZE}&sort=eventDate,asc`),
         api("/tasks/statistics/weekly")
       ]);
 
@@ -86,20 +157,22 @@ async function loadData(initial = false) {
     state.shopping = shoppingPage.items;
     state.assignees = unwrapList(assignees);
     state.events = eventsPage.items;
+    state.truncatedViews = {
+      tasks: tasksPage.truncated,
+      shopping: shoppingPage.truncated,
+      events: eventsPage.truncated
+    };
     state.loaded = true;
 
-    if (tasksPage.truncated || shoppingPage.truncated || eventsPage.truncated) {
-      showPageError({
-        message: `חלק מהרשימות מכילות יותר מ־${LIST_PAGE_SIZE} פריטים — מוצגים ${LIST_PAGE_SIZE} הפריטים הראשונים בלבד.`
-      });
-    }
-
-    $("#currentUsername").textContent = user.username;
-    $("#currentRole").textContent = isAdmin(user)
+    const roleLabel = isAdmin(user)
       ? "מנהל"
       : canManageTasks(user)
         ? "אחראי משימות"
         : "בן / בת משפחה";
+    $("#currentUsername").textContent = user.username;
+    $("#currentRole").textContent = roleLabel;
+    const accountBlock = $("#accountBlock");
+    if (accountBlock) accountBlock.title = `${user.username} · ${roleLabel}`;
     $("#userAvatar").replaceWith(
       Object.assign(avatar(user.username), { id: "userAvatar" })
     );
@@ -111,6 +184,8 @@ async function loadData(initial = false) {
     $("#navShoppingCount").textContent = state.shopping.length;
     $("#navEventCount").textContent = state.events.length;
     $("#lastSynced").textContent = formatSyncTime();
+    const homePulse = $("#homePulse");
+    if (homePulse) homePulse.textContent = formatHomePulse(state);
 
     render();
     if ($("#memberDialog")?.open) {
@@ -118,24 +193,34 @@ async function loadData(initial = false) {
     }
   } catch (error) {
     showPageError(error);
+    if (!state.loaded) {
+      $("#boardCount").textContent = "לא הצלחנו לטעון את הלוח.";
+    }
   } finally {
     state.loading = false;
     $("#loadingState").hidden = true;
     $("#refreshButton").disabled = false;
-    $("#vehicleMonth").disabled = false;
+    setVehicleControlsDisabled(false);
+    if (reloadQueued) {
+      reloadQueued = false;
+      loadData();
+    }
   }
 }
 
 function updateClearFiltersButton() {
   const button = $("#clearFiltersButton");
   if (!button) return;
+  const isSchedule = state.view === "tasks" && state.taskViewMode === "schedule";
   const hasQuery = Boolean($("#searchInput").value.trim());
   const hasTaskFilters =
     state.view === "tasks" &&
+    !isSchedule &&
     ($("#dayFilter").value !== "all" ||
       $("#taskTypeFilter").value !== "all" ||
       state.filter !== "all");
-  button.hidden = state.view === "vehicles" || (!hasQuery && !hasTaskFilters);
+  button.hidden =
+    state.view === "vehicles" || isSchedule || (!hasQuery && !hasTaskFilters);
 }
 
 function clearFilters() {
@@ -147,11 +232,15 @@ function clearFilters() {
 }
 
 function showTableOrEmpty(count, filtered) {
-  $("#tableContainer").hidden = count === 0;
-  $("#emptyState").hidden = count > 0;
-
   const shopping = state.view === "shopping";
   const events = state.view === "events";
+  const tasksList = state.view === "tasks" && state.taskViewMode === "list";
+
+  $("#tableContainer").hidden = !tasksList || count === 0;
+  $("#shoppingGrid").hidden = !shopping || count === 0;
+  $("#eventsList").hidden = !events || count === 0;
+  $("#emptyState").hidden = count > 0;
+
   const canCreate = shopping || events || canManageTasks();
   const glyph = events ? "calendar" : shopping ? "shopping" : "tasks";
 
@@ -169,7 +258,7 @@ function showTableOrEmpty(count, filtered) {
     : events
       ? "מתכננים מפגש? הוסיפו אירוע ובחרו את המוזמנים."
       : shopping
-        ? "חסר משהו בבית? הוסיפו אותו לרשימה."
+        ? "חסר משהו בבית? הוסיפו אותו בשורה למעלה."
         : canManageTasks()
           ? "הוסיפו משימה ובחרו מי אחראי עליה."
           : "כשהמנהל יוסיף משימות, הן יופיעו כאן.";
@@ -200,34 +289,55 @@ function showTableOrEmpty(count, filtered) {
 }
 
 function render() {
-  const showWeekly = state.view === "tasks" && state.loaded;
-  $("#weeklyTaskPanel").hidden = !showWeekly;
-  $("#weeklySchedulePanel").hidden = !showWeekly;
-  if (showWeekly) {
+  const isTasks = state.view === "tasks";
+  const isSchedule = isTasks && state.taskViewMode === "schedule";
+  const isShopping = state.view === "shopping";
+  const vehicles = state.view === "vehicles" && canUseVehicles();
+
+  $("#weeklyTaskPanel").hidden = !isTasks || !state.loaded;
+  if (isTasks && state.loaded) {
     renderWeeklyTasks();
-    renderWeeklySchedule({ onReload: loadData });
   }
 
-  const vehicles = state.view === "vehicles" && canUseVehicles();
   $("#vehicleBoard").hidden = !vehicles;
-  $(".board-toolbar").hidden = vehicles;
+  $("#quickShoppingForm").hidden = !isShopping || !state.loaded;
+  $(".board-toolbar").hidden = vehicles || isSchedule;
   $(".stats-grid").hidden = vehicles;
+  $("#weeklySchedulePanel").hidden = !isSchedule || !state.loaded;
 
   if (vehicles) {
+    $("#tableContainer").hidden = true;
+    $("#shoppingGrid").hidden = true;
+    $("#eventsList").hidden = true;
+    $("#taskViewToggle").hidden = true;
+    updateTruncationWarning();
     renderVehicles({ onReload: loadData });
     return;
   }
 
   renderViewChrome(state);
   updateClearFiltersButton();
+  updateTruncationWarning();
   if (!state.loaded) return;
 
   renderStats(state);
-  if (state.view === "events") {
+  if (isSchedule) {
+    $("#tableContainer").hidden = true;
+    $("#shoppingGrid").hidden = true;
+    $("#eventsList").hidden = true;
+    $("#emptyState").hidden = true;
+    renderWeeklySchedule({ onReload: loadData });
+  } else if (state.view === "events") {
+    $("#tableContainer").hidden = true;
+    $("#shoppingGrid").hidden = true;
     renderEvents({ onReload: loadData, onShowEmpty: showTableOrEmpty });
-  } else if (state.view === "shopping") {
+  } else if (isShopping) {
+    $("#tableContainer").hidden = true;
+    $("#eventsList").hidden = true;
     renderShopping({ onReload: loadData, onShowEmpty: showTableOrEmpty });
   } else {
+    $("#shoppingGrid").hidden = true;
+    $("#eventsList").hidden = true;
     renderTasks({ onReload: loadData, onShowEmpty: showTableOrEmpty });
   }
 }
@@ -263,6 +373,13 @@ $$("[data-view]").forEach(button =>
 $$("[data-filter]").forEach(button =>
   button.addEventListener("click", () => {
     state.filter = button.dataset.filter;
+    render();
+  })
+);
+$$("[data-task-mode]").forEach(button =>
+  button.addEventListener("click", () => {
+    const mode = button.dataset.taskMode === "schedule" ? "schedule" : "list";
+    state.taskViewMode = mode;
     render();
   })
 );
@@ -304,9 +421,13 @@ window.addEventListener("hashchange", () =>
 initTasks({ onReload: loadData });
 initShopping({ onReload: loadData });
 initEvents({ onReload: loadData });
-initVehicles({ onReload: loadData, onRender: render });
+initVehicles({
+  onReload: loadData,
+  onReloadBookings: loadVehicleBookings,
+  onRender: render
+});
 initMembers({ onReload: loadData });
 
-$("#today").textContent = formatHeaderToday();
+updateTodayHeader();
 render();
 loadData(true);

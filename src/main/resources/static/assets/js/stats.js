@@ -1,7 +1,7 @@
-import { israelDateKey, israelToday } from "./dates.js";
+import { getIsraelGreeting, israelDateKey, israelToday } from "./dates.js";
 import { $, $$, setBoardNote } from "./dom.js";
 import { canManageTasks, state } from "./state.js";
-import { isMyTask, taskAssignee } from "./views/tasks.js";
+import { isMyTask } from "./views/tasks.js";
 
 export const VIEW_META = {
   tasks: {
@@ -18,7 +18,7 @@ export const VIEW_META = {
   shopping: {
     title: "רשימת הקניות",
     eyebrow: "נזכרים ביחד, קונים בנחת",
-    description: "מה חסר בבית? מוסיפים כאן, וכל המשפחה רואה.",
+    description: "מה חסר בבית? מוסיפים כאן בשורה אחת, וכל המשפחה רואה.",
     boardTitle: "מה צריך לקנות?",
     actionLabel: "הוספת מוצר",
     searchPlaceholder: "חיפוש מוצר ברשימה…",
@@ -29,7 +29,7 @@ export const VIEW_META = {
   events: {
     title: "אירועים משפחתיים",
     eyebrow: "נפגשים, חוגגים, זוכרים ביחד",
-    description: "כל האירועים המשפחתיים במקום אחד.",
+    description: "כל המפגשים והחגיגות הקרובות של המשפחה במקום אחד.",
     boardTitle: "מה קורה במשפחה?",
     actionLabel: "הוספת אירוע",
     searchPlaceholder: "חיפוש אירוע…",
@@ -51,6 +51,34 @@ export const VIEW_META = {
 
 const numberFormatter = new Intl.NumberFormat("he-IL");
 
+export function formatHomePulse(currentState = state, now = new Date()) {
+  if (!currentState.user?.username) return "הלוח המשפחתי שלנו";
+  const greeting = `${getIsraelGreeting(now)}, ${currentState.user.username}`;
+  const myOpenCount = currentState.tasks.filter(
+    task =>
+      !task.completed &&
+      isMyTask(task, currentState.user, currentState.assignees)
+  ).length;
+  const parts = [greeting];
+  if (myOpenCount > 0) {
+    parts.push(
+      myOpenCount === 1
+        ? "משימה פתוחה אחת באחריותך"
+        : `${myOpenCount} משימות פתוחות באחריותך`
+    );
+  } else {
+    parts.push("אין לך משימות פתוחות כרגע");
+  }
+  if (currentState.shopping.length > 0) {
+    parts.push(
+      currentState.shopping.length === 1
+        ? "פריט אחד בקניות"
+        : `${currentState.shopping.length} פריטים בקניות`
+    );
+  }
+  return parts.join(" · ");
+}
+
 export function syncNavigation(activeView) {
   $$("[data-view]").forEach(button => {
     const active = button.dataset.view === activeView;
@@ -67,6 +95,7 @@ export function renderViewChrome(currentState = state) {
   const view = currentState.view in VIEW_META ? currentState.view : "tasks";
   const meta = VIEW_META[view];
   const isTasks = view === "tasks";
+  const isSchedule = isTasks && currentState.taskViewMode === "schedule";
 
   document.title = `${meta.title} · ביחד בבית`;
   syncNavigation(view);
@@ -74,15 +103,27 @@ export function renderViewChrome(currentState = state) {
   $("#pageEyebrow").textContent = meta.eyebrow;
   $("#pageTitle").textContent = meta.title;
   $("#pageDescription").textContent = meta.description;
-  $("#boardTitle").textContent = meta.boardTitle;
+  $("#boardTitle").textContent = isSchedule
+    ? "מבט שבועי על הבית"
+    : meta.boardTitle;
 
   $("#primaryAction").hidden =
     !currentState.loaded || (isTasks && !canManageTasks(currentState.user));
   $("#primaryAction span").textContent = meta.actionLabel;
 
-  $("#taskFilters").hidden = !isTasks;
-  $("#dayFilter").hidden = !isTasks;
-  $("#taskTypeFilter").hidden = !isTasks;
+  const taskToggle = $("#taskViewToggle");
+  if (taskToggle) {
+    taskToggle.hidden = !isTasks;
+    $$("[data-task-mode]", taskToggle).forEach(button => {
+      const selected = button.dataset.taskMode === currentState.taskViewMode;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  $("#taskFilters").hidden = !isTasks || isSchedule;
+  $("#dayFilter").hidden = !isTasks || isSchedule;
+  $("#taskTypeFilter").hidden = !isTasks || isSchedule;
   $("#searchInput").placeholder = meta.searchPlaceholder;
   setBoardNote(meta.noteIcon, meta.noteText);
 
@@ -133,12 +174,6 @@ export function renderStats(currentState = state) {
       ]
     ];
   } else {
-    const hasMissingAssignee = currentState.tasks.some(task => {
-      if (task.completed) return false;
-      const assignee = taskAssignee(task, currentState.assignees);
-      return !assignee.username && assignee.id === null;
-    });
-
     values = [
       [
         "משימות פתוחות",
@@ -147,13 +182,11 @@ export function renderStats(currentState = state) {
       ],
       [
         "באחריותי",
-        hasMissingAssignee
-          ? null
-          : currentState.tasks.filter(
-              task =>
-                !task.completed &&
-                isMyTask(task, currentState.user, currentState.assignees)
-            ).length,
+        currentState.tasks.filter(
+          task =>
+            !task.completed &&
+            isMyTask(task, currentState.user, currentState.assignees)
+        ).length,
         "users"
       ],
       [

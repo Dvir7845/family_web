@@ -9,6 +9,7 @@ export function parseHashView(hash) {
 
 export const state = {
   view: parseHashView(typeof location !== "undefined" ? location.hash : ""),
+  taskViewMode: "list",
   user: null,
   weeklyStats: null,
   vehicles: [],
@@ -19,6 +20,11 @@ export const state = {
   shopping: [],
   events: [],
   assignees: [],
+  truncatedViews: {
+    tasks: false,
+    shopping: false,
+    events: false
+  },
   filter: "all",
   loaded: false,
   loading: false,

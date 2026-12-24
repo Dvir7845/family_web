@@ -1,22 +1,24 @@
 import { api } from "../api.js";
 import {
+  formatEventCountdown,
   formatHebrewDateFromIso,
-  formatIsoAsDisplayDate,
+  formatShortMonthParts,
   israelToday
 } from "../dates.js";
 import {
   $,
   $$,
   actionButton,
+  avatar,
   confirmAction,
-  createTableRow,
   handleForm,
   notify,
   resetForm,
-  setTableHeaders,
   textElement
 } from "../dom.js";
 import { state } from "../state.js";
+
+const MAX_STACK_AVATARS = 5;
 
 export function filterAndSortEvents(events, query = "") {
   const normalized = query.trim().toLowerCase();
@@ -49,62 +51,73 @@ export function renderEvents({ onReload, onShowEmpty }) {
   const events = filterAndSortEvents(state.events, query);
   const today = israelToday();
 
-  setTableHeaders([
-    "האירוע",
-    "תאריך",
-    "מוזמנים",
-    { srOnly: "פעולות" }
-  ]);
-
-  const body = $("#tableBody");
-  body.replaceChildren();
+  const container = $("#eventsList");
+  container.replaceChildren();
 
   events.forEach(event => {
-    const row = createTableRow([
-      { className: "item-main" },
-      { label: "תאריך" },
-      { label: "מוזמנים" },
-      { actions: true }
-    ]);
-
     const isPast = Boolean(event.eventDate && event.eventDate < today);
     const isToday = event.eventDate === today;
-    row.classList.toggle("event-past-row", isPast);
-
-    row.children[0].append(
-      textElement("span", "item-title", event.description)
+    const card = textElement(
+      "article",
+      `event-card${isPast ? " event-past-row" : ""}${
+        isToday ? " event-today-card" : ""
+      }`,
+      ""
     );
 
-    const time = textElement(
-      "time",
-      "",
-      formatIsoAsDisplayDate(event.eventDate)
+    const { day, month } = formatShortMonthParts(event.eventDate);
+    const leaf = document.createElement("time");
+    leaf.className = "event-date-leaf";
+    if (event.eventDate) leaf.dateTime = event.eventDate;
+    leaf.append(
+      textElement("span", "event-leaf-day", day),
+      textElement("span", "event-leaf-month", month)
     );
-    if (event.eventDate) time.dateTime = event.eventDate;
-    row.children[1].append(
-      time,
-      textElement(
-        "span",
-        "item-description",
-        formatHebrewDateFromIso(event.eventDate)
-      )
-    );
-    if (isToday) {
-      row.children[1].append(textElement("span", "event-today", "היום"));
-    } else if (isPast) {
-      row.children[1].append(textElement("span", "event-past", "עבר"));
+
+    const body = textElement("div", "event-card-body", "");
+    const titleRow = textElement("div", "event-title-row", "");
+    titleRow.append(textElement("h3", "event-title", event.description));
+
+    const countdown = formatEventCountdown(event.eventDate, today);
+    if (countdown) {
+      titleRow.append(
+        textElement(
+          "span",
+          `countdown-pill ${countdown.kind}`,
+          countdown.label
+        )
+      );
     }
 
+    const hebrewText = formatHebrewDateFromIso(event.eventDate);
+    const dateLine = textElement(
+      "p",
+      "event-hebrew-date",
+      hebrewText || "ללא תאריך עברי"
+    );
+
+    const inviteesWrap = textElement("div", "event-invitees-row", "");
     const names = resolveInviteeNames(event.invitedUserIds, state.assignees);
     if (names.length) {
-      const tags = textElement("div", "invitee-tags", "");
-      names.forEach(name => tags.append(textElement("span", "invitee-tag", name)));
-      row.children[2].append(tags);
+      const stack = textElement("div", "avatar-stack", "");
+      stack.setAttribute("aria-hidden", "true");
+      names.slice(0, MAX_STACK_AVATARS).forEach(name => stack.append(avatar(name)));
+      if (names.length > MAX_STACK_AVATARS) {
+        stack.append(
+          textElement("span", "avatar-overflow", `+${names.length - MAX_STACK_AVATARS}`)
+        );
+      }
+      inviteesWrap.append(
+        stack,
+        textElement("span", "event-invitee-names", names.join(", "))
+      );
     } else {
-      row.children[2].append(textElement("span", "muted", "אין מוזמנים"));
+      inviteesWrap.append(textElement("span", "muted", "אין מוזמנים"));
     }
 
-    const actions = row.querySelector(".row-actions");
+    body.append(titleRow, dateLine, inviteesWrap);
+
+    const actions = textElement("div", "row-actions event-card-actions", "");
     actions.append(
       actionButton("edit", `עריכת האירוע ${event.description}`, () =>
         openEvent(event)
@@ -125,7 +138,8 @@ export function renderEvents({ onReload, onShowEmpty }) {
       )
     );
 
-    body.append(row);
+    card.append(leaf, body, actions);
+    container.append(card);
   });
 
   $("#boardCount").textContent =
@@ -140,7 +154,7 @@ export function openEvent(event) {
   form.elements.namedItem("id").value = event?.id || "";
   $("#eventDialogTitle").textContent = event ? "עריכת אירוע" : "אירוע חדש";
   $("#eventDescription").value = event?.description || "";
-  $("#eventDate").value = event?.eventDate || "";
+  $("#eventDate").value = event?.eventDate || israelToday();
 
   const invitedIds = Array.isArray(event?.invitedUserIds)
     ? event.invitedUserIds

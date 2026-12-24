@@ -65,6 +65,7 @@ form.addEventListener("submit", async event => {
   event.preventDefault();
   const usernameInput = document.querySelector("#username");
   usernameInput.value = usernameInput.value.trim();
+  if (!form.reportValidity()) return;
   submit.disabled = true;
   submit.querySelector("span").textContent = "נכנסים…";
   try {

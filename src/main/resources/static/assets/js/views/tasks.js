@@ -18,6 +18,7 @@ import {
   createIcon,
   createTableRow,
   handleForm,
+  memberTheme,
   notify,
   resetForm,
   runButtonAction,
@@ -235,6 +236,7 @@ export function renderWeeklyTasks(data = state.weeklyStats) {
 
   for (const member of members) {
     const leader = maximum > 0 && member.completedCount === maximum;
+    const theme = memberTheme(member.username);
     const column = textElement(
       "li",
       `weekly-column${leader ? " weekly-leader" : ""}`,
@@ -247,6 +249,13 @@ export function renderWeeklyTasks(data = state.weeklyStats) {
       }`
     );
 
+    const head = textElement("div", "weekly-member-head", "");
+    const identity = textElement("div", "weekly-member-identity", "");
+    identity.append(
+      avatar(member.username),
+      textElement("span", "weekly-column-name", member.username)
+    );
+
     const value = textElement(
       "span",
       "weekly-column-value",
@@ -257,6 +266,7 @@ export function renderWeeklyTasks(data = state.weeklyStats) {
       trophy.setAttribute("aria-hidden", "true");
       value.prepend(trophy);
     }
+    head.append(identity, value);
 
     const track = textElement("div", "weekly-bar-track", "");
     track.setAttribute("aria-hidden", "true");
@@ -266,15 +276,14 @@ export function renderWeeklyTasks(data = state.weeklyStats) {
       `weekly-bar${member.completedCount ? "" : " weekly-zero"}`,
       ""
     );
-    bar.style.height = `${maximum ? (member.completedCount / maximum) * 100 : 0}%`;
+    const percent = maximum ? Math.max(8, (member.completedCount / maximum) * 100) : 0;
+    bar.style.width = `${member.completedCount ? percent : 0}%`;
+    if (member.completedCount && !leader) {
+      bar.style.background = `linear-gradient(90deg, ${theme.barFrom}, ${theme.barTo})`;
+    }
     track.append(bar);
 
-    column.append(
-      value,
-      track,
-      avatar(member.username),
-      textElement("span", "weekly-column-name", member.username)
-    );
+    column.append(head, track);
     chart.append(column);
   }
 }
@@ -282,11 +291,11 @@ export function renderWeeklyTasks(data = state.weeklyStats) {
 export function buildWeeklySchedule(
   tasks,
   assignees,
-  { today = israelToday(), currentUserId = state.user?.id } = {}
+  { today = israelToday(), weekStart = null, currentUserId = state.user?.id } = {}
 ) {
-  const weekDays = getWeekDays(today);
-  const weekStart = weekDays[0].isoDate;
-  const weekEnd = weekDays[6].isoDate;
+  const weekDays = getWeekDays(weekStart || today, today);
+  const rangeStart = weekDays[0].isoDate;
+  const rangeEnd = weekDays[6].isoDate;
 
   const sortedAssignees = [...(assignees || [])].sort((a, b) =>
     String(a.username || "").localeCompare(String(b.username || ""), "he")
@@ -326,8 +335,8 @@ export function buildWeeklySchedule(
     } else if (type === "ONETIME") {
       if (
         task.taskDate &&
-        task.taskDate >= weekStart &&
-        task.taskDate <= weekEnd
+        task.taskDate >= rangeStart &&
+        task.taskDate <= rangeEnd
       ) {
         targetDayIndex = weekDays.findIndex(d => d.isoDate === task.taskDate);
       }
@@ -362,15 +371,21 @@ export function buildWeeklySchedule(
 
 export function renderWeeklySchedule({ onReload } = {}) {
   const today = israelToday();
-  const { weekDays, rows } = buildWeeklySchedule(
+  const { weekDays, rows, totalScheduled } = buildWeeklySchedule(
     state.tasks,
     state.assignees,
-    { today, currentUserId: state.user?.id }
+    {
+      today,
+      weekStart: state.weeklyStats?.weekStart || null,
+      currentUserId: state.user?.id
+    }
   );
 
   $("#weeklyScheduleDates").textContent = `${formatShortUtcDate(
     weekDays[0].isoDate
   )} – ${formatShortUtcDate(weekDays[6].isoDate)}`;
+  $("#boardCount").textContent =
+    `${totalScheduled} משימות משובצות השבוע · ${rows.length} בני בית`;
 
   const head = $("#weeklyScheduleHead");
   const body = $("#weeklyScheduleBody");
@@ -428,10 +443,14 @@ export function renderWeeklySchedule({ onReload } = {}) {
     memberCell.append(memberWrap);
     tr.append(memberCell);
 
+    const rowTheme = row.isUnassigned ? null : memberTheme(row.username);
+
     row.cells.forEach((cellTasks, dayIdx) => {
       const day = weekDays[dayIdx];
       const td = document.createElement("td");
-      td.className = `schedule-day-cell${day.isToday ? " is-today" : ""}`;
+      td.className = `schedule-day-cell${day.isToday ? " is-today" : ""}${
+        cellTasks.length ? "" : " is-empty-day"
+      }`;
       td.dataset.label = `יום ${day.dayName} · ${day.displayDate}`;
 
       if (!cellTasks.length) {
@@ -452,6 +471,9 @@ export function renderWeeklySchedule({ onReload } = {}) {
             }${isOverdue ? " overdue" : ""}`,
             ""
           );
+          if (rowTheme && !task.completed && !isOverdue) {
+            card.style.borderInlineStartColor = rowTheme.barFrom;
+          }
 
           const top = textElement("div", "schedule-task-top", "");
           top.append(textElement("span", "schedule-task-name", task.name));
@@ -547,6 +569,7 @@ export function renderTasks({ onReload, onShowEmpty }) {
   tasks.forEach(task => {
     const weekly = taskType(task) === "WEEKLY";
     const assignee = taskAssignee(task);
+    const mine = isMyTask(task);
     const row = createTableRow([
       { className: "item-main" },
       { label: "מועד" },
@@ -556,7 +579,35 @@ export function renderTasks({ onReload, onShowEmpty }) {
     ]);
     row.classList.toggle("completed-row", Boolean(task.completed));
 
-    row.children[0].append(
+    const titleRow = textElement("div", "task-title-row", "");
+    if (task.completed) {
+      const doneRing = textElement("span", "task-check-ring is-done", "");
+      doneRing.setAttribute("aria-hidden", "true");
+      doneRing.append(createIcon("check"));
+      titleRow.append(doneRing);
+    } else if (mine) {
+      const checkBtn = document.createElement("button");
+      checkBtn.type = "button";
+      checkBtn.className = "task-check-ring";
+      checkBtn.setAttribute("aria-label", `סימון המשימה ${task.name} כהושלמה`);
+      checkBtn.title = "סיימתי את המשימה";
+      checkBtn.append(createIcon("check"));
+      checkBtn.addEventListener("click", () =>
+        runButtonAction(checkBtn, async () => {
+          await api(`/tasks/${task.id}/complete`, "PATCH");
+          notify("עוד משימה מאחורינו. תודה על החלק שלך!");
+          await onReload();
+        })
+      );
+      titleRow.append(checkBtn);
+    } else {
+      const staticRing = textElement("span", "task-check-ring is-readonly", "");
+      staticRing.setAttribute("aria-hidden", "true");
+      titleRow.append(staticRing);
+    }
+
+    const titleText = textElement("div", "task-title-text", "");
+    titleText.append(
       textElement("span", "item-title", task.name),
       textElement(
         "span",
@@ -565,10 +616,12 @@ export function renderTasks({ onReload, onShowEmpty }) {
       )
     );
     if (task.description) {
-      row.children[0].append(
+      titleText.append(
         textElement("span", "item-description", task.description)
       );
     }
+    titleRow.append(titleText);
+    row.children[0].append(titleRow);
 
     if (weekly) {
       row.children[1].append(
@@ -617,21 +670,7 @@ export function renderTasks({ onReload, onShowEmpty }) {
     );
 
     const actions = row.querySelector(".row-actions");
-    if (!task.completed && isMyTask(task)) {
-      const complete = document.createElement("button");
-      complete.type = "button";
-      complete.className = "complete-button";
-      complete.append(createIcon("check"), textElement("span", "", "סיימתי"));
-      complete.setAttribute("aria-label", `סימון המשימה ${task.name} כהושלמה`);
-      complete.addEventListener("click", () =>
-        runButtonAction(complete, async () => {
-          await api(`/tasks/${task.id}/complete`, "PATCH");
-          notify("עוד משימה מאחורינו. תודה על החלק שלך!");
-          await onReload();
-        })
-      );
-      actions.append(complete);
-    } else if (task.completed && !canManageTasks()) {
+    if (task.completed && !canManageTasks()) {
       actions.append(textElement("span", "completed-note", "בוצע"));
     }
 

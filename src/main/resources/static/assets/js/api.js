@@ -9,6 +9,7 @@ export const ERROR_TRANSLATIONS = {
   "Day of the week should not be provided for one-time tasks": "למשימה חד־פעמית יש לבחור תאריך בלבד.",
   "Days of the week should not be provided for one-time tasks": "למשימה חד־פעמית יש לבחור תאריך בלבד.",
   "Cannot change task type": "אי אפשר לשנות את סוג המשימה. אפשר ליצור משימה חדשה מהסוג הרצוי.",
+  "Only the assigned member can complete this task": "רק בן או בת המשפחה שהמשימה משויכת אליהם יכולים לסמן אותה כבוצעה.",
   "Task name is required": "צריך למלא שם למשימה.",
   "Day is required": "צריך לבחור יום בשבוע.",
   "Assignee is required": "צריך לבחור אחראי למשימה.",
@@ -25,29 +26,42 @@ export const ERROR_TRANSLATIONS = {
   "Description must be at most 500 characters": "תיאור האירוע יכול להכיל עד 500 תווים.",
   "Event date is required": "צריך לבחור תאריך לאירוע.",
   "Invalid month": "החודש שנבחר אינו תקין.",
+  "Invalid year": "השנה שנבחרה אינה תקינה.",
+  "Cannot book past dates": "אי אפשר להזמין רכב לתאריכים שכבר עברו.",
+  "Cannot cancel booking": "אין לך הרשאה לבטל את ההזמנה הזאת.",
+  "Invited user does not exist": "אחד המוזמנים שנבחרו כבר אינו קיים. רעננו את הרשימה.",
+  "Task not found among your assignments": "המשימה לא נמצאה בין המשימות שבאחריותך.",
+  "Booking not found": "ההזמנה כבר לא קיימת. רעננו את הלוח.",
+  "Vehicle not found": "הרכב כבר לא קיים. רעננו את הרשימה.",
+  "Task not found": "המשימה כבר לא קיימת. רעננו את הרשימה.",
+  "Event not found": "האירוע כבר לא קיים. רעננו את הרשימה.",
+  "Shopping item not found": "המוצר כבר לא קיים ברשימה.",
+  "Operation conflicts with existing data": "הפעולה מתנגשת עם נתונים קיימים. רעננו ונסו שוב.",
   "Username must contain 3–30 letters, digits or underscores": "שם המשתמש חייב להכיל 3–30 אותיות באנגלית, ספרות או קו תחתון."
 };
 
-const FIELD_NAMES = new Set([
-  "name",
-  "day",
-  "days",
-  "assigneeId",
-  "productName",
-  "quantity",
-  "username",
-  "password",
-  "currentPassword",
-  "newPassword",
-  "description",
-  "type",
-  "taskDate",
-  "eventDate",
-  "invitedUserIds",
-  "vehicleId",
-  "date",
-  "slot"
-]);
+const FIELD_LABELS = {
+  name: "השם",
+  description: "התיאור",
+  productName: "שם המוצר",
+  quantity: "הכמות",
+  username: "שם המשתמש",
+  password: "הסיסמה",
+  currentPassword: "הסיסמה הנוכחית",
+  newPassword: "הסיסמה החדשה",
+  assigneeId: "האחראי",
+  taskDate: "תאריך המשימה",
+  eventDate: "תאריך האירוע",
+  day: "היום בשבוע",
+  days: "הימים בשבוע",
+  type: "סוג המשימה",
+  invitedUserIds: "רשימת המוזמנים",
+  vehicleId: "הרכב",
+  date: "התאריך",
+  slot: "המשבצת"
+};
+
+const FIELD_NAMES = new Set(Object.keys(FIELD_LABELS));
 
 const STATUS_MESSAGES = {
   400: "חלק מהפרטים אינם תקינים. בדקו את השדות ונסו שוב.",
@@ -57,10 +71,42 @@ const STATUS_MESSAGES = {
   409: "הפרטים כבר תפוסים. ייתכן שהמשבצת הוזמנה בינתיים; רעננו ונסו שוב."
 };
 
+const HEBREW_RE = /[\u0590-\u05FF]/;
+const INVITED_USER_ID_RE = /^Invited user with ID \d+ does not exist$/;
+
+export function translateFieldError(field, rawValue) {
+  const value = String(rawValue || "").trim();
+  if (ERROR_TRANSLATIONS[value]) {
+    return ERROR_TRANSLATIONS[value];
+  }
+  const label = FIELD_LABELS[field] || "השדה";
+  if (/^must not be (blank|null|empty)$/i.test(value)) {
+    return `שדה ${label} הוא שדה חובה.`;
+  }
+  if (/^must be greater than 0$/i.test(value)) {
+    return `${label} חייב להיות גדול מאפס.`;
+  }
+  const sizeMatch = /^size must be between (\d+) and (\d+)$/i.exec(value);
+  if (sizeMatch) {
+    const [, min, max] = sizeMatch;
+    if (Number(min) === 0) {
+      return `${label} יכול להכיל עד ${max} תווים.`;
+    }
+    return `${label} חייב להכיל בין ${min} ל־${max} תווים.`;
+  }
+  if (HEBREW_RE.test(value)) {
+    return value;
+  }
+  return `השדה ${label} אינו תקין.`;
+}
+
 export function errorMessage(status, data) {
   const rawMessage = data?.message || data?.detail;
   if (rawMessage && ERROR_TRANSLATIONS[rawMessage]) {
     return ERROR_TRANSLATIONS[rawMessage];
+  }
+  if (rawMessage && INVITED_USER_ID_RE.test(rawMessage)) {
+    return "אחד המוזמנים שנבחרו כבר אינו קיים במערכת. רעננו ונסו שוב.";
   }
 
   if (status === 400 && data && typeof data === "object") {
@@ -70,7 +116,7 @@ export function errorMessage(status, data) {
         : data;
     const messages = Object.entries(source)
       .filter(([key, value]) => FIELD_NAMES.has(key) && typeof value === "string")
-      .map(([, value]) => ERROR_TRANSLATIONS[value] || value);
+      .map(([key, value]) => translateFieldError(key, value));
     if (messages.length) return messages.join(" ");
   }
 
