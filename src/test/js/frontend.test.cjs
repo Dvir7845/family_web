@@ -93,6 +93,47 @@ async function run() {
     }),
     "תיאור האירוע יכול להכיל עד 500 תווים."
   );
+  assert.equal(
+    apiMod.errorMessage(409, {
+      detail: "Could not create member: conflicting account data"
+    }),
+    "שם המשתמש הזה כבר קיים. בחרו שם אחר."
+  );
+  assert.equal(
+    apiMod.errorMessage(403, {
+      detail: "Cannot change the demo account password"
+    }),
+    "אי אפשר לשנות את הסיסמה של חשבון ההדגמה."
+  );
+  assert.equal(
+    apiMod.errorMessage(403, {
+      detail: "Cannot delete the demo account"
+    }),
+    "אי אפשר למחוק את חשבון ההדגמה."
+  );
+
+  // getCsrf() redirects to login when session expired (401)
+  const originalFetch = globalThis.fetch;
+  const originalLocation = globalThis.location;
+  let redirectedTo = null;
+  try {
+    globalThis.fetch = async () => ({
+      status: 401,
+      ok: false,
+      redirected: false,
+      url: "http://localhost/csrf"
+    });
+    globalThis.location = {
+      assign(url) {
+        redirectedTo = url;
+      }
+    };
+    await assert.rejects(() => apiMod.getCsrf(), /ההתחברות הסתיימה/);
+    assert.equal(redirectedTo, "/login.html?expired");
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.location = originalLocation;
+  }
 
   for (const status of [400, 401, 403, 404, 409, 500]) {
     assert.ok(apiMod.errorMessage(status, null).length > 0);

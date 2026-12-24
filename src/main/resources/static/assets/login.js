@@ -9,6 +9,9 @@ const parameters = new URLSearchParams(window.location.search);
 if (parameters.has("error")) {
   message.textContent = "שם המשתמש או הסיסמה אינם נכונים. אפשר לנסות שוב.";
   message.hidden = false;
+} else if (parameters.has("locked")) {
+  message.textContent = "יותר מדי ניסיונות התחברות כושלים. אפשר לנסות שוב בעוד כמה דקות.";
+  message.hidden = false;
 } else if (parameters.has("passwordChanged")) {
   message.textContent = "הסיסמה שונתה. התחברו עם הסיסמה החדשה.";
   message.classList.add("success");
@@ -22,34 +25,54 @@ if (parameters.has("error")) {
   message.hidden = false;
 }
 
+async function fetchCsrfToken() {
+  const response = await fetch("/csrf", {
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error("Connection unavailable");
+  const csrf = await response.json();
+  if (!csrf.token || !csrf.parameterName) throw new Error("Missing CSRF token");
+  const input = document.querySelector("#csrfInput");
+  input.name = csrf.parameterName;
+  input.value = csrf.token;
+}
+
+function showConnectionError() {
+  message.textContent = "לא הצלחנו להתחבר לשרת. בדקו שהוא פועל ונסו שוב.";
+  message.classList.remove("success");
+  message.hidden = false;
+  retry.hidden = false;
+  submit.disabled = true;
+  submit.querySelector("span").textContent = "כניסה לבית שלנו";
+}
+
 async function prepareLogin() {
   retry.hidden = true;
   submit.disabled = true;
   submit.querySelector("span").textContent = "כניסה לבית שלנו";
   try {
-    const response = await fetch("/csrf", {
-      credentials: "same-origin", cache: "no-store",
-      headers: { Accept: "application/json" }
-    });
-    if (!response.ok) throw new Error("Connection unavailable");
-    const csrf = await response.json();
-    if (!csrf.token || !csrf.parameterName) throw new Error("Missing CSRF token");
-    const input = document.querySelector("#csrfInput");
-    input.name = csrf.parameterName;
-    input.value = csrf.token;
+    await fetchCsrfToken();
     submit.disabled = false;
   } catch {
-    message.textContent = "לא הצלחנו להתחבר לשרת. בדקו שהוא פועל ונסו שוב.";
-    message.classList.remove("success");
-    message.hidden = false;
-    retry.hidden = false;
+    showConnectionError();
   }
 }
 
 retry.addEventListener("click", prepareLogin);
-form.addEventListener("submit", () => {
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const usernameInput = document.querySelector("#username");
+  usernameInput.value = usernameInput.value.trim();
   submit.disabled = true;
   submit.querySelector("span").textContent = "נכנסים…";
+  try {
+    await fetchCsrfToken();
+    form.submit();
+  } catch {
+    showConnectionError();
+  }
 });
 document.querySelector("#togglePassword").addEventListener("click", event => {
   const input = document.querySelector("#password");

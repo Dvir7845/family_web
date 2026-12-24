@@ -16,6 +16,9 @@ export const ERROR_TRANSLATIONS = {
   "Product name must be at most 100 characters": "שם המוצר יכול להכיל עד 100 תווים.",
   "Quantity must be greater than zero": "הכמות חייבת להיות מספר שלם גדול מאפס.",
   "Username already exists": "שם המשתמש הזה כבר קיים. בחרו שם אחר.",
+  "Could not create member: conflicting account data": "שם המשתמש הזה כבר קיים. בחרו שם אחר.",
+  "Cannot change the demo account password": "אי אפשר לשנות את הסיסמה של חשבון ההדגמה.",
+  "Cannot delete the demo account": "אי אפשר למחוק את חשבון ההדגמה.",
   "Selected assignee does not exist": "האחראי שנבחר אינו קיים. רעננו את רשימת בני המשפחה.",
   "Password exceeds the supported byte length": "הסיסמה ארוכה מדי. נסו סיסמה קצרה יותר.",
   "Description is required": "צריך למלא תיאור לאירוע.",
@@ -111,6 +114,15 @@ export async function getCsrf() {
     cache: "no-store",
     headers: { Accept: "application/json" }
   });
+  if (
+    response.status === 401 ||
+    (response.redirected && new URL(response.url).pathname === "/login.html")
+  ) {
+    if (typeof location !== "undefined") {
+      location.assign("/login.html?expired");
+    }
+    throw new Error("ההתחברות הסתיימה.");
+  }
   if (!response.ok) {
     throw new Error("לא הצלחנו להכין את החיבור. נסו לרענן את העמוד.");
   }

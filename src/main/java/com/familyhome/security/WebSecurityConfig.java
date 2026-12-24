@@ -3,6 +3,7 @@ package com.familyhome.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -49,7 +50,14 @@ public class WebSecurityConfig {
                         form.loginPage("/login.html")
                                 .loginProcessingUrl("/login")
                                 .defaultSuccessUrl("/", true)
-                                .failureUrl("/login.html?error")
+                                .failureHandler((request, response, exception) -> {
+                                    boolean locked =
+                                            exception instanceof LockedException
+                                                    || exception.getCause()
+                                                            instanceof LockedException;
+                                    response.sendRedirect(
+                                            locked ? "/login.html?locked" : "/login.html?error");
+                                })
                                 .permitAll())
                 // Keep HTTP Basic enabled alongside form login for Swagger UI, API tools, and
                 // tests.

@@ -2,8 +2,11 @@ package com.familyhome.security;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Clock;
@@ -98,6 +101,31 @@ class LoginRateLimiterTest {
             // Even with the right password, the 6th attempt is rejected during cooldown.
             mockMvc.perform(get("/me").with(httpBasic("admin", "TestBootstrap123!")))
                     .andExpect(status().isUnauthorized());
+        } finally {
+            loginRateLimiter.recordSuccess("admin");
+        }
+    }
+
+    @Test
+    void formLoginRedirectsToLockedAfterFiveFailures() throws Exception {
+        try {
+            for (int i = 0; i < 5; i++) {
+                mockMvc.perform(
+                                post("/login")
+                                        .with(csrf())
+                                        .param("username", "admin")
+                                        .param("password", "WrongPassword!"))
+                        .andExpect(status().is3xxRedirection())
+                        .andExpect(redirectedUrl("/login.html?error"));
+            }
+
+            mockMvc.perform(
+                            post("/login")
+                                    .with(csrf())
+                                    .param("username", "admin")
+                                    .param("password", "TestBootstrap123!"))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/login.html?locked"));
         } finally {
             loginRateLimiter.recordSuccess("admin");
         }
