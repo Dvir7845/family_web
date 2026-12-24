@@ -2,6 +2,7 @@ package com.familyhome.event;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -27,7 +28,8 @@ public class EventController {
 
     @GetMapping("/events")
     public Page<EventResponse> getEvents(
-            @PageableDefault(size = 50, sort = "eventDate", direction = Sort.Direction.ASC)
+            @ParameterObject
+                    @PageableDefault(size = 50, sort = "eventDate", direction = Sort.Direction.ASC)
                     Pageable pageable) {
         return eventService.getEvents(pageable);
     }

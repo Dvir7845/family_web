@@ -1,11 +1,12 @@
 package com.familyhome.vehicle;
 
 import com.familyhome.exception.BusinessRuleException;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -35,7 +36,7 @@ public class VehicleController {
     public record VehicleRequest(@NotBlank @Size(max = 100) String name) {}
 
     public record BookingRequest(
-            @NotNull @Positive Long vehicleId,
+            @NotNull @Min(1) Long vehicleId,
             @NotNull LocalDate date,
             @NotNull VehicleBooking.Slot slot) {}
 
@@ -57,7 +58,9 @@ public class VehicleController {
     }
 
     @GetMapping("/bookings")
-    public List<BookingResponse> month(@RequestParam String month) {
+    public List<BookingResponse> month(
+            @Parameter(description = "Month in YYYY-MM format", example = "2026-04") @RequestParam
+                    String month) {
         YearMonth parsed;
         try {
             parsed = YearMonth.parse(month);

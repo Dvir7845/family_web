@@ -2,6 +2,7 @@ package com.familyhome.shopping;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -28,7 +29,8 @@ public class ShoppingItemController {
     }
 
     @GetMapping
-    public Page<ShoppingItemResponse> getItems(@PageableDefault(size = 50) Pageable pageable) {
+    public Page<ShoppingItemResponse> getItems(
+            @ParameterObject @PageableDefault(size = 50) Pageable pageable) {
         return service.getItems(pageable);
     }
 

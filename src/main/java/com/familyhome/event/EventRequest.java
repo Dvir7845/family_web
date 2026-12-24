@@ -1,8 +1,8 @@
 package com.familyhome.event;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
@@ -15,5 +15,5 @@ public record EventRequest(
         @NotNull(message = "Invited user IDs are required")
                 List<
                                 @NotNull(message = "Invited user ID is required")
-                                @Positive(message = "Invited user ID must be positive") Long>
+                                @Min(value = 1, message = "Invited user ID must be positive") Long>
                         invitedUserIds) {}

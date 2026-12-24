@@ -4,6 +4,7 @@ import com.familyhome.member.AssigneeOption;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -38,7 +39,8 @@ public class TaskController {
 
     @GetMapping("/tasks")
     public Page<TaskResponse> getTasks(
-            @PageableDefault(size = 50, sort = "id", direction = Sort.Direction.ASC)
+            @ParameterObject
+                    @PageableDefault(size = 50, sort = "id", direction = Sort.Direction.ASC)
                     Pageable pageable) {
         return taskService.getTasks(pageable);
     }

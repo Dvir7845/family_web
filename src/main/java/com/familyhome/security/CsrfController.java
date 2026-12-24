@@ -1,5 +1,7 @@
 package com.familyhome.security;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,7 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class CsrfController {
 
     @GetMapping("/csrf")
-    public CsrfToken getCsrf(CsrfToken token) {
+    @SecurityRequirements
+    public CsrfToken getCsrf(@Parameter(hidden = true) CsrfToken token) {
         return token;
     }
 }

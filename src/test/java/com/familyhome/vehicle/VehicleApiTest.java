@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.familyhome.member.*;
+import java.lang.reflect.Method;
+import java.time.LocalDate;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -258,5 +260,15 @@ class VehicleApiTest {
                                 .content("{\"driver\":true}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/me").with(user("passenger"))).andExpect(jsonPath("$.driver").value(true));
+    }
+
+    @Test
+    void bookMethodUsesReadWriteTransaction() throws NoSuchMethodException {
+        Method bookMethod =
+                VehicleService.class.getMethod(
+                        "book", Long.class, LocalDate.class, VehicleBooking.Slot.class);
+        Transactional tx = bookMethod.getAnnotation(Transactional.class);
+        assertNotNull(tx);
+        assertFalse(tx.readOnly());
     }
 }

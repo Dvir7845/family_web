@@ -7,7 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.familyhome.member.AppUser;
 import com.familyhome.member.AppUserRepository;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -91,6 +93,44 @@ class PostgresIntegrationTest {
                                           "quantity": 2
                                         }
                                         """))
+                .andExpect(status().isCreated());
+
+        AppUser admin = users.findByUsername("admin").orElseThrow();
+        admin.changeDriver(true);
+        users.saveAndFlush(admin);
+
+        String vehicleResponse =
+                mockMvc.perform(
+                                post("/vehicles")
+                                        .with(httpBasic("admin", "TestBootstrap123!"))
+                                        .with(csrf())
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                """
+                                                {
+                                                  "name": "Family car"
+                                                }
+                                                """))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        long vehicleId = ((Number) JsonPath.read(vehicleResponse, "$.id")).longValue();
+
+        mockMvc.perform(
+                        post("/vehicles/bookings")
+                                .with(httpBasic("admin", "TestBootstrap123!"))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "vehicleId": %d,
+                                          "date": "2099-12-10",
+                                          "slot": "MORNING"
+                                        }
+                                        """
+                                                .formatted(vehicleId)))
                 .andExpect(status().isCreated());
     }
 }

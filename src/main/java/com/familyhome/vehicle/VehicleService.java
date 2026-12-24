@@ -64,6 +64,7 @@ public class VehicleService {
                 .toList();
     }
 
+    @Transactional
     @PreAuthorize("@auth.isDriver(authentication)")
     public BookingResponse book(Long vehicleId, LocalDate date, VehicleBooking.Slot slot) {
         AppUser user = authService.requireCurrentUser();
