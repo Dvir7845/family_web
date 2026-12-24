@@ -43,10 +43,9 @@ List endpoints (`/tasks`, `/events`, `/shopping-items`) return Spring Data `Page
 | `PATCH` | `/members/{id}/task-manager` | Enable or revoke task manager status; administrator only |
 | `POST` | `/members/{id}/promote` | Promote a member to administrator; administrator only |
 | `DELETE` | `/members/{id}` | Delete another user (`204 No Content`); administrator only |
-| `GET` | `/tasks` | Paginated shared task board (`Page<TaskResponse>`) |
+| `GET` | `/tasks` | Paginated shared task board |
 | `GET` | `/tasks/{id}` | Task details |
 | `GET` | `/tasks/statistics/weekly` | Weekly completion leaderboard (`weekStart`, `weekEnd`, member counts) |
-| `GET` | `/tasks/assignees` | Available assignees; administrator or task manager only |
 | `POST` | `/tasks` | Create and assign a `ONETIME` or `WEEKLY` task (`201 Created`); administrator or task manager only |
 | `PUT` | `/tasks/{id}` | Update task details, schedule, and assignee (task type cannot change); administrator or task manager only |
 | `DELETE` | `/tasks/{id}` | Delete a task (`204 No Content`); administrator or task manager only |

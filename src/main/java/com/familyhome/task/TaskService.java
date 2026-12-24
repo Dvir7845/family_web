@@ -1,10 +1,10 @@
 package com.familyhome.task;
 
 import com.familyhome.exception.BusinessRuleException;
+import com.familyhome.exception.ForbiddenOperationException;
 import com.familyhome.exception.ResourceNotFoundException;
 import com.familyhome.member.AppUser;
 import com.familyhome.member.AppUserRepository;
-import com.familyhome.member.AssigneeOption;
 import com.familyhome.security.AuthService;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -53,21 +53,19 @@ public class TaskService {
         validateRequest(request, false);
 
         AppUser user = findAssignee(request.assigneeId());
+        String name = request.name().trim();
+        String description = normalizeDescription(request.description());
 
         return switch (request.type()) {
             case ONETIME -> {
-                OneTimeTask task =
-                        new OneTimeTask(
-                                request.name(), request.description(), user, request.taskDate());
+                OneTimeTask task = new OneTimeTask(name, description, user, request.taskDate());
                 yield List.of(TaskResponse.from(taskRepository.save(task)));
             }
             case WEEKLY -> {
                 List<RecurringTask> tasks =
                         request.days().stream()
                                 .distinct()
-                                .map(day ->
-                                        new RecurringTask(
-                                                request.name(), request.description(), user, day))
+                                .map(day -> new RecurringTask(name, description, user, day))
                                 .toList();
                 yield taskRepository.saveAll(tasks).stream().map(TaskResponse::from).toList();
             }
@@ -85,7 +83,11 @@ public class TaskService {
                 (request.days() == null || request.days().isEmpty())
                         ? null
                         : request.days().getFirst();
-        task.updateDetails(request.name(), request.description(), request.taskDate(), day);
+        task.updateDetails(
+                request.name().trim(),
+                normalizeDescription(request.description()),
+                request.taskDate(),
+                day);
         task.assignOwner(user);
         return TaskResponse.from(task);
     }
@@ -100,13 +102,11 @@ public class TaskService {
     @Transactional
     public TaskResponse completeTask(long id) {
         AppUser user = authService.requireCurrentUser();
-
-        BaseTask task =
-                taskRepository
-                        .findByIdAndOwnerId(id, user.getId())
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Task not found among your assignments"));
+        BaseTask task = findTask(id);
+        if (!user.getId().equals(task.getAssigneeId())) {
+            throw new ForbiddenOperationException(
+                    "Only the assigned member can complete this task");
+        }
 
         task.markAsCompleted(user.getUsername(), Instant.now(clock));
 
@@ -119,11 +119,8 @@ public class TaskService {
                 .orElseThrow(() -> new BusinessRuleException("Selected assignee does not exist"));
     }
 
-    @PreAuthorize("@auth.canManageTasks(authentication)")
-    public List<AssigneeOption> getAssignees() {
-        return userRepository.findAll().stream()
-                .map(user -> new AssigneeOption(user.getId(), user.getUsername()))
-                .toList();
+    private String normalizeDescription(String description) {
+        return description == null ? null : description.trim();
     }
 
     private void validateRequest(TaskRequest request, boolean singleDayRequired) {

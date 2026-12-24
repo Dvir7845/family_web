@@ -189,7 +189,7 @@ class EventApiTest {
         long eventId = createEvent();
 
         mockMvc.perform(post("/events/" + eventId + "/invite/" + Long.MAX_VALUE).with(csrf()))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
 
         flushAndClear();
 

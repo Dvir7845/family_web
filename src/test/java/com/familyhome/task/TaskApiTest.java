@@ -63,14 +63,15 @@ class TaskApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("Shopping"))
                 .andExpect(jsonPath("$.content[0].day").value("SUNDAY"))
-                .andExpect(jsonPath("$.content[0].owner").doesNotExist());
+                .andExpect(jsonPath("$.content[0].owner").doesNotExist())
+                .andExpect(jsonPath("$.page.totalElements").isNumber());
 
         // the same family member cannot mark as complete
         mockMvc.perform(
                         patch("/tasks/" + taskId + "/complete")
                                 .with(httpBasic("viewer_member", "MemberPass123!"))
                                 .with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
 
         // the blocked attempt does not change the task's status
         mockMvc.perform(get("/tasks/" + taskId).with(httpBasic("viewer_member", "MemberPass123!")))

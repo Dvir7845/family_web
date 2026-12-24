@@ -50,6 +50,7 @@ class MemberServiceSecurityTest {
         AppUser savedUser = mock(AppUser.class);
         when(savedUser.getId()).thenReturn(2L);
         when(savedUser.getUsername()).thenReturn("new_member");
+        when(savedUser.getRole()).thenReturn(Role.MEMBER);
 
         when(userRepository.saveAndFlush(any(AppUser.class))).thenReturn(savedUser);
 
@@ -68,6 +69,6 @@ class MemberServiceSecurityTest {
 
         assertTrue(passwordEncoder.matches(request.password(), createdUser.getPasswordHash()));
 
-        assertEquals(new AssigneeOption(2L, "new_member"), result);
+        assertEquals(new AssigneeOption(2L, "new_member", false, false, Role.MEMBER), result);
     }
 }

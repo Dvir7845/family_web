@@ -2,11 +2,13 @@ package com.familyhome.member;
 
 public record AssigneeOption(
         Long id, String username, boolean driver, boolean taskManager, Role role) {
-    public AssigneeOption(Long id, String username, boolean driver, boolean taskManager) {
-        this(id, username, driver, taskManager, Role.MEMBER);
-    }
 
-    public AssigneeOption(Long id, String username) {
-        this(id, username, false, false, Role.MEMBER);
+    public static AssigneeOption from(AppUser user) {
+        return new AssigneeOption(
+                user.getId(),
+                user.getUsername(),
+                user.isDriver(),
+                user.isTaskManager(),
+                user.getRole());
     }
 }

@@ -40,13 +40,12 @@ public class MemberService {
 
         user = userRepository.saveAndFlush(user);
 
-        return new AssigneeOption(
-                user.getId(), user.getUsername(), user.isDriver(), user.isTaskManager());
+        return AssigneeOption.from(user);
     }
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
-    public void changeTaskManager(Long userId, Boolean taskManager) {
+    public void changeTaskManager(Long userId, boolean taskManager) {
         AppUser user =
                 userRepository
                         .findById(userId)
@@ -79,14 +78,6 @@ public class MemberService {
     }
 
     public List<AssigneeOption> getMembers() {
-        return userRepository.findAll().stream()
-                .map(user ->
-                        new AssigneeOption(
-                                user.getId(),
-                                user.getUsername(),
-                                user.isDriver(),
-                                user.isTaskManager(),
-                                user.getRole()))
-                .toList();
+        return userRepository.findAll().stream().map(AssigneeOption::from).toList();
     }
 }

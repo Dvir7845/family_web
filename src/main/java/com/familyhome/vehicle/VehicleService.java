@@ -9,6 +9,7 @@ import com.familyhome.security.AuthService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -56,12 +57,26 @@ public class VehicleService {
     }
 
     @PreAuthorize("@auth.isDriver(authentication)")
-    public List<BookingResponse> month(YearMonth month) {
+    public List<BookingResponse> month(String monthParam) {
+        YearMonth parsed = parseMonth(monthParam);
         return bookings
-                .findByDateBetweenOrderByDateAsc(month.atDay(1), month.atEndOfMonth())
+                .findByDateBetweenOrderByDateAsc(parsed.atDay(1), parsed.atEndOfMonth())
                 .stream()
                 .map(BookingResponse::from)
                 .toList();
+    }
+
+    private YearMonth parseMonth(String monthParam) {
+        YearMonth parsed;
+        try {
+            parsed = YearMonth.parse(monthParam);
+        } catch (DateTimeParseException e) {
+            throw new BusinessRuleException("Invalid month");
+        }
+        if (parsed.getYear() < 1 || parsed.getYear() > 9999) {
+            throw new BusinessRuleException("Invalid year");
+        }
+        return parsed;
     }
 
     @Transactional

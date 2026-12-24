@@ -1,6 +1,5 @@
 package com.familyhome.task;
 
-import com.familyhome.member.AssigneeOption;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -70,10 +69,5 @@ public class TaskController {
     @PatchMapping("/tasks/{id}/complete")
     public TaskResponse completeTask(@PathVariable long id) {
         return taskService.completeTask(id);
-    }
-
-    @GetMapping("/tasks/assignees")
-    public List<AssigneeOption> getAssignees() {
-        return taskService.getAssignees();
     }
 }

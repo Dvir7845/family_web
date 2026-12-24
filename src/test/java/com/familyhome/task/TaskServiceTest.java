@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.familyhome.exception.BusinessRuleException;
+import com.familyhome.exception.ForbiddenOperationException;
 import com.familyhome.exception.ResourceNotFoundException;
 import com.familyhome.member.AppUser;
 import com.familyhome.member.AppUserRepository;
@@ -65,7 +66,7 @@ class TaskServiceTest {
         OneTimeTask task =
                 new OneTimeTask("Shopping", "Buy milk", member1, LocalDate.of(2026, 11, 8));
 
-        when(tasks.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(task));
+        when(tasks.findById(10L)).thenReturn(Optional.of(task));
 
         assertFalse(task.isCompleted());
 
@@ -77,15 +78,28 @@ class TaskServiceTest {
     }
 
     @Test
-    void cannotCompleteTaskOutsideCurrentUserScope() {
+    void completeTaskThrowsNotFoundWhenTaskDoesNotExist() {
         SecurityContextHolder.getContext()
                 .setAuthentication(
                         new UsernamePasswordAuthenticationToken("member1", null, List.of()));
 
-        when(tasks.findByIdAndOwnerId(99L, 1L)).thenReturn(Optional.empty());
+        when(tasks.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> service.completeTask(99L));
-        verify(tasks).findByIdAndOwnerId(99L, 1L);
+    }
+
+    @Test
+    void completeTaskThrowsForbiddenWhenAssignedToAnotherMember() {
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        new UsernamePasswordAuthenticationToken("member1", null, List.of()));
+
+        OneTimeTask otherTask =
+                new OneTimeTask("Shopping", "Buy milk", member2, LocalDate.of(2026, 11, 8));
+        when(tasks.findById(10L)).thenReturn(Optional.of(otherTask));
+
+        assertThrows(ForbiddenOperationException.class, () -> service.completeTask(10L));
+        assertFalse(otherTask.isCompleted());
     }
 
     @Test

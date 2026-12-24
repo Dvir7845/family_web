@@ -14,8 +14,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface TaskRepository extends JpaRepository<BaseTask, Long> {
 
-    Optional<BaseTask> findByIdAndOwnerId(Long id, Long ownerId);
-
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(
             "DELETE FROM OneTimeTask t WHERE t.completed = true OR (t.taskDate IS NOT NULL AND t.taskDate < :today)")

@@ -8,7 +8,6 @@ import com.familyhome.exception.UnauthorizedOperationException;
 import com.familyhome.task.TaskRepository;
 import com.familyhome.vehicle.VehicleBookingRepository;
 import java.nio.charset.StandardCharsets;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.session.SessionRegistry;
@@ -31,17 +30,6 @@ public class AccountService {
     private final boolean demoEnabled;
     private final String demoUsername;
 
-    public AccountService(
-            AppUserRepository users,
-            TaskRepository tasks,
-            EventRepository events,
-            VehicleBookingRepository bookings,
-            PasswordEncoder passwords,
-            SessionRegistry sessions) {
-        this(users, tasks, events, bookings, passwords, sessions, false, "demo");
-    }
-
-    @Autowired
     public AccountService(
             AppUserRepository users,
             TaskRepository tasks,

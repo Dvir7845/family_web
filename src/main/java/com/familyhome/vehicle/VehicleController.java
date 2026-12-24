@@ -1,6 +1,5 @@
 package com.familyhome.vehicle;
 
-import com.familyhome.exception.BusinessRuleException;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -9,8 +8,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -61,15 +58,7 @@ public class VehicleController {
     public List<BookingResponse> month(
             @Parameter(description = "Month in YYYY-MM format", example = "2026-04") @RequestParam
                     String month) {
-        YearMonth parsed;
-        try {
-            parsed = YearMonth.parse(month);
-        } catch (DateTimeParseException e) {
-            throw new BusinessRuleException("Invalid month");
-        }
-        if (parsed.getYear() < 1 || parsed.getYear() > 9999)
-            throw new BusinessRuleException("Invalid year");
-        return service.month(parsed);
+        return service.month(month);
     }
 
     @PostMapping("/bookings")

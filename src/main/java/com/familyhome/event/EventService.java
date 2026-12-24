@@ -7,6 +7,7 @@ import com.familyhome.member.AppUserRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -37,7 +38,7 @@ public class EventService {
     @Transactional
     public EventResponse createEvent(EventRequest request) {
         Set<AppUser> invitedUsers = resolveInvitedUsers(request.invitedUserIds());
-        Event event = new Event(request.description(), request.eventDate(), invitedUsers);
+        Event event = new Event(request.description().trim(), request.eventDate(), invitedUsers);
         return EventResponse.from(eventRepository.save(event));
     }
 
@@ -49,7 +50,7 @@ public class EventService {
                         .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
 
         Set<AppUser> invitedUsers = resolveInvitedUsers(request.invitedUserIds());
-        event.updateDetails(request.description(), request.eventDate(), invitedUsers);
+        event.updateDetails(request.description().trim(), request.eventDate(), invitedUsers);
 
         return EventResponse.from(event);
     }
@@ -71,22 +72,19 @@ public class EventService {
                         .findById(eventId)
                         .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
 
-        if (userId == null) {
-            throw new BusinessRuleException("Invited user does not exist");
-        }
         AppUser user =
                 userRepository
                         .findById(userId)
-                        .orElseThrow(
-                                () -> new BusinessRuleException("Invited user does not exist"));
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         event.addInvitedUser(user);
     }
 
     private Set<AppUser> resolveInvitedUsers(List<Long> invitedUserIds) {
         Set<Long> uniqueUserIds = new LinkedHashSet<>(invitedUserIds);
         Set<AppUser> invitedUsers = new LinkedHashSet<>(userRepository.findAllById(uniqueUserIds));
+        Set<Long> foundIds = invitedUsers.stream().map(AppUser::getId).collect(Collectors.toSet());
         for (Long userId : uniqueUserIds) {
-            if (!invitedUsers.stream().anyMatch(user -> user.getId().equals(userId))) {
+            if (!foundIds.contains(userId)) {
                 throw new BusinessRuleException(
                         "Invited user with ID " + userId + " does not exist");
             }

@@ -2,7 +2,6 @@ package com.familyhome.task;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.familyhome.member.AppUser;
 import com.familyhome.member.AppUserRepository;
@@ -27,7 +26,7 @@ class TaskRepositoryTest {
     @Autowired private AppUserRepository userRepository;
 
     @Test
-    void queriesReturnOnlyTasksOfRequestedOwner() {
+    void persistsAndLoadsSingleTableTaskSubtypesAndOwners() {
         // creating two users
         AppUser firstUser = userRepository.save(new AppUser("first-user", "unused-test-hash"));
 
@@ -45,27 +44,18 @@ class TaskRepositoryTest {
         taskRepository.saveAndFlush(secondTask);
         entityManager.clear();
 
-        assertEquals(
-                LocalDate.of(2026, 11, 8),
+        OneTimeTask loadedFirst =
                 assertInstanceOf(
-                                OneTimeTask.class,
-                                taskRepository.findById(firstTask.getId()).orElseThrow())
-                        .getTaskDate());
-        assertEquals(
-                DayOfWeek.MONDAY,
+                        OneTimeTask.class,
+                        taskRepository.findById(firstTask.getId()).orElseThrow());
+        assertEquals(LocalDate.of(2026, 11, 8), loadedFirst.getTaskDate());
+        assertEquals("first-user", loadedFirst.getAssigneeUsername());
+
+        RecurringTask loadedSecond =
                 assertInstanceOf(
-                                RecurringTask.class,
-                                taskRepository.findById(secondTask.getId()).orElseThrow())
-                        .getDay());
-
-        // the task exists for its owner
-        assertTrue(
-                taskRepository
-                        .findByIdAndOwnerId(secondTask.getId(), secondUser.getId())
-                        .isPresent());
-
-        // the same task does not exist for another user
-        assertTrue(
-                taskRepository.findByIdAndOwnerId(secondTask.getId(), firstUser.getId()).isEmpty());
+                        RecurringTask.class,
+                        taskRepository.findById(secondTask.getId()).orElseThrow());
+        assertEquals(DayOfWeek.MONDAY, loadedSecond.getDay());
+        assertEquals("second-user", loadedSecond.getAssigneeUsername());
     }
 }

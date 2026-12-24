@@ -3,7 +3,6 @@ package com.familyhome.shopping;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.concurrent.TimeUnit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +19,7 @@ public class ShoppingCleanupService {
     }
 
     @Transactional
-    @Scheduled(fixedDelay = 24, timeUnit = TimeUnit.HOURS)
+    @Scheduled(cron = "0 0 0 * * *", zone = "${app.time-zone:Asia/Jerusalem}")
     public void deleteExpiredItems() {
         Instant cutoff = Instant.now(clock).minus(7, ChronoUnit.DAYS);
 
