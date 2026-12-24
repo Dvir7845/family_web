@@ -44,3 +44,6 @@ build/
 *.backup
 IMPROVEMENT_PLAN.md
 *_STUDY_GUIDE.md
+
+AGENTS.md
+*.code-workspace
