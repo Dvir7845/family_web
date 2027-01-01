@@ -19,8 +19,8 @@ public class TaskMaintenanceService {
 
     @Transactional
     @Scheduled(
-            cron = "0 0 0 * * ?",
-            zone = "${app.time-zone:Asia/Jerusalem}") // Every day at midnight
+            cron = "0 0 0 * * SUN",
+            zone = "${app.time-zone:Asia/Jerusalem}") // Every Sunday at midnight
     public void deleteAllCompletedOneTimeTasks() {
         LocalDate today = LocalDate.now(clock);
         taskRepository.deleteCompletedOrExpiredOneTimeTasks(today);

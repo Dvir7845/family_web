@@ -8,17 +8,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.familyhome.member.AppUser;
 import com.familyhome.member.AppUserRepository;
+import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.support.CronExpression;
 import org.springframework.test.context.ActiveProfiles;
 
 @DataJpaTest
@@ -100,5 +105,63 @@ class TaskMaintenanceServiceTest {
         assertTrue(reloadedOneTime.isCompleted());
         assertNotNull(reloadedOneTime.getCompletedAt());
         assertEquals("member2", reloadedOneTime.getCompletedByUsername());
+    }
+
+    @Test
+    void schedulesOneTimeTaskCleanupWeeklyOnSundayMidnight() throws NoSuchMethodException {
+        Method method =
+                TaskMaintenanceService.class.getDeclaredMethod("deleteAllCompletedOneTimeTasks");
+        Scheduled scheduled = method.getAnnotation(Scheduled.class);
+
+        assertNotNull(scheduled);
+        assertEquals("0 0 0 * * SUN", scheduled.cron());
+        assertEquals("${app.time-zone:Asia/Jerusalem}", scheduled.zone());
+
+        CronExpression cron = CronExpression.parse(scheduled.cron());
+        assertEquals(
+                LocalDateTime.of(2026, 11, 15, 0, 0),
+                cron.next(LocalDateTime.of(2026, 11, 8, 0, 1)));
+    }
+
+    @Test
+    void completedOneTimeTaskStaysCountedInWeeklyStatisticsUntilSundayReset() {
+        ZoneId zone = ZoneId.of("Asia/Jerusalem");
+        AppUser alice = userRepository.saveAndFlush(new AppUser("alice_weekly", "unused"));
+        OneTimeTask task = new OneTimeTask("Midweek task", "", alice, LocalDate.of(2026, 11, 9));
+        Instant completedAt = ZonedDateTime.of(2026, 11, 9, 10, 0, 0, 0, zone).toInstant();
+        task.markAsCompleted("alice_weekly", completedAt);
+        taskRepository.saveAndFlush(task);
+
+        Clock wednesdayClock =
+                Clock.fixed(ZonedDateTime.of(2026, 11, 11, 12, 0, 0, 0, zone).toInstant(), zone);
+        TaskStatisticsService.WeeklyStatistics midWeekStats =
+                new TaskStatisticsService(taskRepository, userRepository, wednesdayClock).weekly();
+        assertEquals(LocalDate.of(2026, 11, 8), midWeekStats.weekStart());
+        assertEquals(LocalDate.of(2026, 11, 14), midWeekStats.weekEnd());
+        assertEquals(1L, completedCountFor(midWeekStats, "alice_weekly"));
+
+        Clock saturdayClock =
+                Clock.fixed(ZonedDateTime.of(2026, 11, 14, 23, 30, 0, 0, zone).toInstant(), zone);
+        TaskStatisticsService.WeeklyStatistics endOfWeekStats =
+                new TaskStatisticsService(taskRepository, userRepository, saturdayClock).weekly();
+        assertEquals(1L, completedCountFor(endOfWeekStats, "alice_weekly"));
+
+        Clock sundayClock =
+                Clock.fixed(ZonedDateTime.of(2026, 11, 15, 0, 0, 0, 0, zone).toInstant(), zone);
+        new TaskMaintenanceService(taskRepository, sundayClock).deleteAllCompletedOneTimeTasks();
+
+        assertTrue(taskRepository.findById(task.getId()).isEmpty());
+        TaskStatisticsService.WeeklyStatistics nextWeekStats =
+                new TaskStatisticsService(taskRepository, userRepository, sundayClock).weekly();
+        assertEquals(LocalDate.of(2026, 11, 15), nextWeekStats.weekStart());
+        assertEquals(0L, completedCountFor(nextWeekStats, "alice_weekly"));
+    }
+
+    private long completedCountFor(TaskStatisticsService.WeeklyStatistics stats, String username) {
+        return stats.members().stream()
+                .filter(member -> member.username().equals(username))
+                .findFirst()
+                .orElseThrow()
+                .completedCount();
     }
 }
